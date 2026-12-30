@@ -20,6 +20,10 @@
           <span class="role-title">Customer</span>
           <span class="role-desc">View available rooms, dates &amp; enquire on WhatsApp</span>
         </button>
+        <button class="role-btn staff-btn" onclick="showStaffPinBox()">
+          <span class="role-title">Staff</span>
+          <span class="role-desc">View today's check-ins (Room, Name &amp; Mobile No.)</span>
+        </button>
         <button class="role-btn admin-btn" onclick="showAdminPinBox()">
           <span class="role-title">Admin</span>
           <span class="role-desc">Manage blocks, quotes, demand tips, reports &amp; rentals</span>
@@ -27,12 +31,12 @@
       </div>
 
       <div id="pinBox" class="pin-box hidden">
-        <label for="pinInput">Enter Admin Password</label>
-        <input type="password" id="pinInput" placeholder="Enter PIN" autocomplete="off">
+        <label id="pinLabel" for="pinInput">Enter Admin Password</label>
+        <input type="password" id="pinInput" placeholder="Enter password" autocomplete="off">
         <div id="pinError" class="error-text hidden">Incorrect password. Try again.</div>
         <div class="pin-actions">
           <button class="btn-secondary" onclick="hideAdminPinBox()">Back</button>
-          <button class="btn-primary" onclick="verifyAdminPin()">Unlock Admin</button>
+          <button id="pinSubmitBtn" class="btn-primary" onclick="verifyPin()">Unlock</button>
         </div>
       </div>
     </div>
@@ -51,7 +55,25 @@
     </header>
 
     <main class="container">
+      <!-- TODAY'S CHECK-INS PANEL (SHOWN IN STAFF VIEW & ADMIN FIRST SCREEN) -->
+      <section id="todayCheckinsSection" class="today-checkins-card hidden">
+        <div class="today-checkins-header">
+          <div>
+            <h3 id="checkinsHeading">Today's Check-ins</h3>
+            <div id="todayCheckinsDate" class="today-checkins-sub"></div>
+          </div>
+          <span id="todayCheckinsCount" class="badge badge-cap">0</span>
+        </div>
+        <div class="report-filters" style="margin-bottom:8px;">
+          <button class="tab-btn" id="ciYesterday" onclick="setCheckinsDay('yesterday')">Yesterday</button>
+          <button class="tab-btn active" id="ciToday" onclick="setCheckinsDay('today')">Today</button>
+          <button class="tab-btn" id="ciTomorrow" onclick="setCheckinsDay('tomorrow')">Tomorrow</button>
+        </div>
+        <div id="todayCheckinsList" class="today-checkins-list"></div>
+      </section>
+
       <!-- CHECK-IN / CHECK-OUT NOTICE (ABOVE DATE RANGE) -->
+      <div id="mainControlsWrap">
       <div class="checkin-notice">
         <div><strong>Check-in:</strong> 12:00 PM &middot; <strong>Check-out:</strong> 11:00 AM</div>
         <div class="checkin-sub">Early check-in &amp; late check-out are subject to availability.</div>
@@ -129,6 +151,8 @@
         <div id="reportSummary" class="stats-bar"></div>
         <div id="reportList" class="report-list"></div>
       </section>
+
+      </div><!-- /mainControlsWrap -->
 
       <!-- HOUSE RULES & BOOKING POLICY -->
       <section class="rules-card">
