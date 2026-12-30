@@ -298,3 +298,39 @@ body {
   #printableBookingForm { position: fixed; left: 0; top: 0; width: 100%; padding: 12px; }
   .no-print { display: none !important; }
 }
+/* STAFF ROLE BUTTON & TODAY'S CHECK-INS */
+.staff-btn { border-color: #fde68a; background: #fffbeb; }
+
+.today-checkins-card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  border: 1px solid #e2e8f0;
+}
+.today-checkins-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.today-checkins-header h3 { font-size: 16px; color: #0f172a; }
+.today-checkins-sub { font-size: 12px; color: #64748b; margin-top: 2px; }
+.today-checkins-list { display: flex; flex-direction: column; gap: 8px; }
+.checkin-row {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.checkin-row-main { font-size: 13px; line-height: 1.45; }
+.checkin-room { font-weight: 800; color: #1e40af; font-size: 13px; }
+.checkin-name { font-weight: 700; color: #0f172a; }
+.checkin-phone { color: #475569; font-size: 12px; }
+.checkin-phone a { color: #16a34a; font-weight: 600; text-decoration: none; }
+.checkin-row .btn-secondary { width: auto; padding: 7px 10px; font-size: 12px; white-space: nowrap; }
