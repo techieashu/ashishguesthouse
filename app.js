@@ -171,15 +171,19 @@ function setTab(tab) {
 function renderAll() {
   var checkIn = document.getElementById("checkIn").value;
   var checkOut = document.getElementById("checkOut").value;
+  var numRooms = parseInt(document.getElementById("numRooms").value, 10) || 1;
   var adults = parseInt(document.getElementById("adults").value, 10) || 1;
   var children10 = parseInt(document.getElementById("children10").value, 10) || 0;
   var requiredBeds = adults + children10;
+  var isMultiRoomGroup = (numRooms > 1 || requiredBeds > 4);
   var showAllCap = document.getElementById("showAllCapacities").checked;
   var showOccupied = currentRole === "admin" && document.getElementById("showOccupied").checked;
 
   var dates = getDatesInRange(checkIn, checkOut);
   document.getElementById("nightsBadge").textContent = dates.length + (dates.length === 1 ? " Night" : " Nights");
-  document.getElementById("bedsBadge").textContent = showAllCap ? "Showing all capacities" : "Matching: " + requiredBeds + "-Person Rooms";
+  document.getElementById("bedsBadge").textContent = isMultiRoomGroup
+    ? "Need " + numRooms + " Room(s) · " + requiredBeds + " Guest(s)"
+    : (showAllCap ? "Showing all capacities" : "Matching: " + requiredBeds + "-Person Rooms");
 
   var roomsContainer = document.getElementById("roomsContainer");
   var rentalsContainer = document.getElementById("rentalsContainer");
@@ -207,20 +211,28 @@ function renderAll() {
 
   var filtered = [];
   var freeCount = 0;
+  var totalFreeBeds = 0;
   for (var i = 0; i < ROOMS.length; i++) {
     var r = ROOMS[i];
     if (currentTab !== "ALL" && r.prop !== currentTab) continue;
-    if (!showAllCap && r.capacity !== requiredBeds) continue;
+    if (!isMultiRoomGroup && !showAllCap && r.capacity !== requiredBeds) continue;
 
     var note = getBookingNoteForRoom(r.id, dates);
     if (note && !showOccupied) continue;
-    if (!note) freeCount++;
+    if (!note) {
+      freeCount++;
+      totalFreeBeds += r.capacity;
+    }
     filtered.push({ room: r, note: note });
   }
 
-  statsBar.textContent = showOccupied
-    ? filtered.length + " room(s) shown · " + freeCount + " available · " + (filtered.length - freeCount) + " occupied"
-    : freeCount + " available room(s) for selected dates";
+  if (isMultiRoomGroup) {
+    statsBar.textContent = freeCount + " available room(s) · Total free capacity: " + totalFreeBeds + " guests (requested: " + numRooms + " room(s), " + requiredBeds + " guests)";
+  } else {
+    statsBar.textContent = showOccupied
+      ? filtered.length + " room(s) shown · " + freeCount + " available · " + (filtered.length - freeCount) + " occupied"
+      : freeCount + " available room(s) for selected dates";
+  }
 
   if (filtered.length === 0) {
     roomsContainer.innerHTML = "<div class='rules-card'>No available rooms match <strong>" + requiredBeds + " person(s)</strong> for these dates.</div>";
@@ -241,7 +253,8 @@ function renderAll() {
       var msg = "Hi Ashish Guest House, I want to enquire about " + rm.label + " (" + rm.propName + " - " +
         rm.bed + ", " + rm.ac + ") from " + checkIn + " (Check-in 12:00 PM) to " + checkOut +
         " (Check-out 11:00 AM) for " + adults + " adult(s)" +
-        (children10 > 0 ? " + " + children10 + " child(>10 yrs)" : "") + ". (Extra mattress: ₹300)";
+        (children10 > 0 ? " + " + children10 + " child(>10 yrs)" : "") +
+        (rm.mattress !== "No" ? ". (Extra mattress available: ₹300)" : ".");
       actionBtn = "<a class='btn-whatsapp' href='https://wa.me/" + ENQUIRY_WHATSAPP + "?text=" + encodeURIComponent(msg) + "' target='_blank'>Enquire on WhatsApp</a>";
     }
 
@@ -372,7 +385,7 @@ function openBlockModal(roomId) {
     "<strong>Check-out:</strong> " + checkOut + " (11:00 AM)<br>" +
     "<strong>Room:</strong> " + room.bed + " · " + room.ac + " · " + room.size + "<br>" +
     "<strong>Guests:</strong> " + adults + " Adult(s)" + (parseInt(children10, 10) > 0 ? " + " + children10 + " Child(>10 yrs)" : "") +
-    "<br><strong>Extra Mattress:</strong> ₹300 per mattress";
+    (room.mattress !== "No" ? "<br><strong>Extra Mattress:</strong> Available at ₹300 per mattress" : "");
 
   // Build Pricing Tips: Same-day event + 1-day-prior alert + Inventory-based suggestion
   var tips = [];
@@ -493,7 +506,8 @@ function blockAndSendWhatsApp() {
     "• *Check-out:* " + checkOut + " at 11:00 AM\n" +
     "• *Guests:* " + adults + " Adult(s)" + (parseInt(children10, 10) > 0 ? " + " + children10 + " Child(>10 yrs)" : "") + "\n" +
     "• *Total Price:* ₹" + price + "\n" +
-    "• *Extra Mattress:* ₹300 (if needed)\n" +
+    (room.mattress !== "No" ? "• *Extra Mattress:* ₹300 (if needed)\n" : "") +
+    "• *Room Photo:* https://ashishguesthouse.vercel.app/" + room.img + "\n" +
     "• *Google Maps Location:* " + PROPERTY_MAP_LINKS[room.prop] + "\n\n" +
     "To block and confirm this room, please pay *50% advance (₹" + advance + ")*. Without the advance payment, the booking will not be counted.\n\n" +
     "_Note: Early check-in & late check-out are subject to availability. No alcohol and no smoking._";
@@ -520,19 +534,34 @@ function unblockCurrentRoom() {
   renderAll();
 }
 
-/* PRINTABLE BOOKING CONFIRMATION FORM (MATCHES ATTACHED DESIGN) */
+/* PRINTABLE BOOKING CONFIRMATION FORM + WHATSAPP SEND (CUSTOMER & STAFF) */
+var activeConfirmForm = {};
+
 function openConfirmationFormFromModal() {
   var checkIn = document.getElementById("checkIn").value;
+  var checkOut = document.getElementById("checkOut").value;
   var name = document.getElementById("guestName").value.trim() || "";
   var price = document.getElementById("negPrice").value.trim();
-  var phone = document.getElementById("custPhone").value.trim();
-  openConfirmationForm(activeModalRoomId, checkIn, name, phone, price);
+  var phone = cleanPhoneNumber(document.getElementById("custPhone").value);
+  openConfirmationForm(activeModalRoomId, checkIn, name, phone, price, checkOut);
 }
 
-function openConfirmationForm(roomId, checkInDate, guestInfo, phone, price) {
+function openConfirmationForm(roomId, checkInDate, guestInfo, phone, price, checkOutDateOverride) {
   var rmLabel = roomId ? roomId.replace("-", " ") : "";
   var regNo = "AGH-" + (checkInDate ? checkInDate.replace(/-/g, "").slice(2) : "27") + "-" + (roomId ? roomId.split("-")[1] : "");
-  var checkOutDate = checkInDate ? addDays(checkInDate, 1) : "";
+  var checkOutDate = checkOutDateOverride || (checkInDate ? addDays(checkInDate, 1) : "");
+  var cleanPh = cleanPhoneNumber(phone || "");
+
+  activeConfirmForm = {
+    regNo: regNo,
+    roomId: roomId,
+    roomLabel: rmLabel,
+    checkIn: checkInDate || "",
+    checkOut: checkOutDate || "",
+    guestName: guestInfo || "Guest",
+    phone: cleanPh,
+    price: price || ""
+  };
 
   var html = "<table class='agh-form-table'>" +
     "<tr><th colspan='4' class='agh-form-title'>Ashish Guest House - Booking Form</th><td class='agh-label'>Reg. No.</td><td>" + regNo + "</td></tr>" +
@@ -550,6 +579,58 @@ function openConfirmationForm(roomId, checkInDate, guestInfo, phone, price) {
 
   document.getElementById("printableBookingForm").innerHTML = html;
   document.getElementById("confirmFormModal").classList.remove("hidden");
+}
+
+function sendBookingFormWhatsApp(target) {
+  var f = activeConfirmForm;
+  if (!f || !f.regNo) return;
+
+  var advText = "";
+  var totalPrice = parseFloat(f.price);
+  if (!isNaN(totalPrice) && totalPrice > 0) {
+    var adv = Math.round(totalPrice * 0.5);
+    advText = "• *Total Amount:* ₹" + totalPrice + "\n• *50% Advance Paid:* ₹" + adv + " (Balance at check-in: ₹" + (totalPrice - adv) + ")\n";
+  }
+
+  var msg = "";
+  var targetPhone = "";
+
+  if (target === "customer") {
+    targetPhone = f.phone ? (f.phone.length === 10 ? "91" + f.phone : f.phone) : "";
+    if (!targetPhone || targetPhone.length < 10) {
+      var entered = prompt("Enter customer 10-digit WhatsApp number:");
+      if (!entered) return;
+      var cleaned = cleanPhoneNumber(entered);
+      if (cleaned.length < 10) {
+        alert("Please enter a valid 10-digit mobile number.");
+        return;
+      }
+      targetPhone = "91" + cleaned;
+      activeConfirmForm.phone = cleaned;
+    }
+    msg = "*BOOKING CONFIRMED — Ashish Guest House, Udaipur*\n\n" +
+      "• *Reg. No.:* " + f.regNo + "\n" +
+      "• *Guest Name:* " + f.guestName + "\n" +
+      "• *Room No.:* " + f.roomLabel + "\n" +
+      "• *Check-In:* " + f.checkIn + " (12:00 PM)\n" +
+      "• *Check-Out:* " + f.checkOut + " (11:00 AM)\n" +
+      advText + "\n" +
+      "Thank you for your payment! Your booking is confirmed. Please keep this message handy at check-in.";
+  } else {
+    // Staff entry WhatsApp (+91 89552 45078)
+    targetPhone = ENQUIRY_WHATSAPP;
+    msg = "*NEW CONFIRMED ENTRY — Ashish Guest House*\n\n" +
+      "• *Reg. No.:* " + f.regNo + "\n" +
+      "• *Guest Name:* " + f.guestName + "\n" +
+      "• *Customer Mobile:* " + (f.phone || "Not provided") + "\n" +
+      "• *Room No.:* " + f.roomLabel + "\n" +
+      "• *Check-In:* " + f.checkIn + " (12:00 PM)\n" +
+      "• *Check-Out:* " + f.checkOut + " (11:00 AM)\n" +
+      advText + "\n" +
+      "Please update the guest register entry upon arrival.";
+  }
+
+  window.open("https://wa.me/" + targetPhone + "?text=" + encodeURIComponent(msg), "_blank");
 }
 
 function closeConfirmationForm() {
