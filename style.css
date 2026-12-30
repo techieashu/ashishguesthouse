@@ -80,11 +80,6 @@ body {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  transition: transform 0.1s, border-color 0.15s;
-}
-
-.role-btn:active {
-  transform: scale(0.98);
 }
 
 .customer-btn {
@@ -218,6 +213,10 @@ body {
   background: #fff;
 }
 
+.submit-btn {
+  margin-bottom: 10px;
+}
+
 .filter-summary {
   display: flex;
   flex-wrap: wrap;
@@ -239,7 +238,6 @@ body {
   display: flex;
   align-items: center;
   gap: 5px;
-  margin-left: auto;
   font-size: 12px;
   color: #475569;
   cursor: pointer;
@@ -426,6 +424,12 @@ body {
   color: #fff;
 }
 
+.btn-disabled {
+  background: #cbd5e1;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
 .btn-danger {
   background: #fee2e2;
   color: #b91c1c;
@@ -442,7 +446,7 @@ body {
 
 .rentals-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 10px;
 }
 
@@ -453,25 +457,53 @@ body {
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
+}
+
+.rental-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .rental-room {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 800;
   color: #2563eb;
-}
-
-.rental-name {
-  font-size: 14px;
-  font-weight: 700;
-  color: #0f172a;
 }
 
 .rental-amt {
   font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.rental-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.rental-meta {
+  font-size: 12px;
   color: #475569;
-  font-weight: 600;
+  line-height: 1.4;
+}
+
+.rental-status {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #dcfce7;
+  color: #166534;
+  display: inline-block;
+  margin-top: 2px;
+}
+
+.rental-status.pending {
+  background: #fef3c7;
+  color: #92400e;
 }
 
 /* RULES */
@@ -495,7 +527,7 @@ body {
   line-height: 1.5;
 }
 
-/* MODAL */
+/* MODAL & DEMAND TOOLTIP */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -512,6 +544,8 @@ body {
   max-width: 480px;
   border-radius: 20px 20px 0 0;
   padding: 18px 18px 24px;
+  max-height: 90vh;
+  overflow-y: auto;
 }
 
 .modal-header {
@@ -537,8 +571,29 @@ body {
   padding: 10px;
   font-size: 13px;
   color: #334155;
+  margin-bottom: 10px;
+  line-height: 1.4;
+}
+
+.demand-tooltip {
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #92400e;
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 12px;
   margin-bottom: 12px;
   line-height: 1.4;
+}
+
+.demand-tooltip strong {
+  color: #78350f;
+}
+
+.demand-tooltip.normal {
+  background: #f0fdf4;
+  border-color: #86efac;
+  color: #166534;
 }
 
 .modal-body .field {

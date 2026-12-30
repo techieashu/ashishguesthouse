@@ -6,9 +6,7 @@ function loadBookings() {
   var saved = {};
   try {
     var raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      saved = JSON.parse(raw);
-    }
+    if (raw) saved = JSON.parse(raw);
   } catch (e) {
     saved = {};
   }
@@ -44,12 +42,8 @@ function getBookingNoteForRoom(roomId, dates) {
   var localBlocks = loadBookings();
   for (var i = 0; i < dates.length; i++) {
     var d = dates[i];
-    if (localBlocks[d] && localBlocks[d][roomId]) {
-      return localBlocks[d][roomId];
-    }
-    if (SEED_BOOKINGS[d] && SEED_BOOKINGS[d][roomId]) {
-      return SEED_BOOKINGS[d][roomId];
-    }
+    if (localBlocks[d] && localBlocks[d][roomId]) return localBlocks[d][roomId];
+    if (SEED_BOOKINGS[d] && SEED_BOOKINGS[d][roomId]) return SEED_BOOKINGS[d][roomId];
   }
   return null;
 }
@@ -86,13 +80,19 @@ function openApp() {
   document.getElementById("appShell").classList.remove("hidden");
   var badge = document.getElementById("modeBadge");
   var rentalsTab = document.getElementById("tabRentals");
+  var occupiedWrap = document.getElementById("adminShowOccupiedWrap");
+  var showOccupied = document.getElementById("showOccupied");
+
+  showOccupied.checked = false; // always hidden by default
 
   if (currentRole === "admin") {
     badge.textContent = "Admin Mode (Unlocked)";
     rentalsTab.classList.remove("hidden");
+    occupiedWrap.classList.remove("hidden");
   } else {
     badge.textContent = "Customer View";
     rentalsTab.classList.add("hidden");
+    occupiedWrap.classList.add("hidden");
     if (currentTab === "RENTALS") currentTab = "ALL";
   }
   renderAll();
@@ -104,8 +104,8 @@ function switchRole() {
   hideAdminPinBox();
 }
 
-/* FILTERS & TABS */
-function onFilterChange() {
+/* FILTERS & SUBMIT */
+function syncCheckOutMin() {
   var checkIn = document.getElementById("checkIn").value;
   var checkOutEl = document.getElementById("checkOut");
   if (checkOutEl.value <= checkIn) {
@@ -116,6 +116,10 @@ function onFilterChange() {
     var d = String(nextDay.getDate()).padStart(2, "0");
     checkOutEl.value = y + "-" + m + "-" + d;
   }
+}
+
+function submitSearch() {
+  syncCheckOutMin();
   renderAll();
 }
 
@@ -138,13 +142,14 @@ function renderAll() {
   var adults = parseInt(document.getElementById("adults").value, 10) || 1;
   var children10 = parseInt(document.getElementById("children10").value, 10) || 0;
   var requiredBeds = adults + children10;
-  var showAll = document.getElementById("showAllCapacities").checked;
+  var showAllCap = document.getElementById("showAllCapacities").checked;
+  var showOccupied = currentRole === "admin" && document.getElementById("showOccupied").checked;
 
   var dates = getDatesInRange(checkIn, checkOut);
   document.getElementById("nightsBadge").textContent = dates.length + (dates.length === 1 ? " Night" : " Nights");
-  document.getElementById("bedsBadge").textContent = showAll
+  document.getElementById("bedsBadge").textContent = showAllCap
     ? "Showing all room capacities"
-    : "Matching: Exactly " + requiredBeds + "-Bed Rooms";
+    : "Matching: " + requiredBeds + "-Person Rooms";
 
   var roomsContainer = document.getElementById("roomsContainer");
   var rentalsContainer = document.getElementById("rentalsContainer");
@@ -167,17 +172,20 @@ function renderAll() {
   for (var i = 0; i < ROOMS.length; i++) {
     var r = ROOMS[i];
     if (currentTab !== "ALL" && r.prop !== currentTab) continue;
-    if (!showAll && r.capacity !== requiredBeds) continue;
+    if (!showAllCap && r.capacity !== requiredBeds) continue;
 
     var note = getBookingNoteForRoom(r.id, dates);
+    if (note && !showOccupied) continue; // Hide occupied rooms by default for everyone
     if (!note) freeCount++;
     filtered.push({ room: r, note: note });
   }
 
-  statsBar.textContent = filtered.length + " room(s) matched · " + freeCount + " available · " + (filtered.length - freeCount) + " booked";
+  statsBar.textContent = showOccupied
+    ? filtered.length + " room(s) shown · " + freeCount + " available · " + (filtered.length - freeCount) + " occupied"
+    : freeCount + " available room(s) for selected dates";
 
   if (filtered.length === 0) {
-    roomsContainer.innerHTML = "<div class='rules-card'>No rooms with an exact capacity of <strong>" + requiredBeds + "</strong> found in this view. Try toggling <em>Show all capacities</em>.</div>";
+    roomsContainer.innerHTML = "<div class='rules-card'>No available rooms match <strong>" + requiredBeds + " person(s)</strong> for these dates. Try toggling <em>Show all capacities</em>" + (currentRole === "admin" ? " or <em>Show occupied too</em>" : "") + ".</div>";
     return;
   }
 
@@ -192,28 +200,27 @@ function renderAll() {
       actionBtn = "<button class='btn-primary' onclick=\"openBlockModal('" + rm.id + "')\">" +
         (isBooked ? "Manage / Unblock Room" : "Block & Send Quote") + "</button>";
     } else {
-      var msg = "Hi Ashish Guest House, I want to enquire about " + rm.propName + " - Room " + rm.num +
-        " (" + rm.bed + ", " + rm.ac + ") from " + checkIn + " to " + checkOut +
-        " for " + adults + " adult(s)" + (children10 > 0 ? " + " + children10 + " child(>10 yrs)" : "") + ".";
+      var msg = "Hi Ashish Guest House, I want to enquire about " + rm.label + " (" + rm.propName + " - " +
+        rm.bed + ", " + rm.ac + ") from " + checkIn + " (Check-in 12:00 PM) to " + checkOut +
+        " (Check-out 11:00 AM) for " + adults + " adult(s)" +
+        (children10 > 0 ? " + " + children10 + " child(>10 yrs)" : "") + ".";
       var waUrl = "https://wa.me/" + ENQUIRY_WHATSAPP + "?text=" + encodeURIComponent(msg);
-      actionBtn = isBooked
-        ? "<button class='btn-secondary' disabled>Booked for Selected Dates</button>"
-        : "<a class='btn-whatsapp' href='" + waUrl + "' target='_blank'>Enquire on WhatsApp</a>";
+      actionBtn = "<a class='btn-whatsapp' href='" + waUrl + "' target='_blank'>Enquire on WhatsApp</a>";
     }
 
     html += "<div class='room-card'>" +
       "<div class='room-img-wrap'>" +
-        "<img src='" + rm.img + "' alt='" + rm.propName + " " + rm.num + "' loading='lazy'>" +
+        "<img src='" + rm.img + "' alt='" + rm.label + "' loading='lazy'>" +
         "<span class='prop-pill'>" + rm.propName + "</span>" +
-        "<span class='status-pill " + (isBooked ? "status-booked" : "status-free") + "'>" + (isBooked ? "Booked" : "Available") + "</span>" +
+        "<span class='status-pill " + (isBooked ? "status-booked" : "status-free") + "'>" + (isBooked ? "Occupied" : "Available") + "</span>" +
       "</div>" +
       "<div class='room-body'>" +
         "<div class='room-title-row'>" +
-          "<span class='room-title'>Room " + rm.num + "</span>" +
+          "<span class='room-title'>" + rm.label + "</span>" +
           "<span class='room-size'>" + rm.size + "</span>" +
         "</div>" +
         "<div class='badges'>" +
-          "<span class='badge badge-cap'>" + rm.capacity + " Person (" + rm.bed + ")</span>" +
+          "<span class='badge badge-cap'>Max " + rm.capacity + " Person (" + rm.bed + ")</span>" +
           "<span class='badge'>" + rm.ac + "</span>" +
           "<span class='badge'>" + rm.attach + "</span>" +
           (rm.mattress !== "No" ? "<span class='badge'>" + rm.mattress + "</span>" : "") +
@@ -226,28 +233,36 @@ function renderAll() {
   roomsContainer.innerHTML = html;
 }
 
+function renderRentalCard(item, propName) {
+  var phoneText = item.phone ? item.phone + (item.altPhone ? " / " + item.altPhone : "") : "No mobile on file";
+  var statusClass = item.paid ? "rental-status" : "rental-status pending";
+  var btnHtml = "";
+  if (item.phone) {
+    var msg = encodeURIComponent("Hello " + item.name + ", friendly reminder for your monthly rent (" + item.rent + ") for " + item.room + " at Ashish Guest House (" + propName + ").");
+    btnHtml = "<a class='btn-whatsapp' href='https://wa.me/91" + item.phone.replace(/\D/g, "") + "?text=" + msg + "' target='_blank'>WhatsApp Reminder</a>";
+  } else {
+    btnHtml = "<button class='btn-secondary btn-disabled' disabled>No Mobile Number</button>";
+  }
+  return "<div class='rental-card'>" +
+    "<div class='rental-top'>" +
+      "<span class='rental-room'>" + item.room + "</span>" +
+      "<span class='rental-amt'>" + item.rent + "/mo</span>" +
+    "</div>" +
+    "<div class='rental-name'>" + item.name + "</div>" +
+    "<div class='rental-meta'>Start: " + item.start + "<br>Ph: " + phoneText + "</div>" +
+    "<div class='" + statusClass + "'>Dec: " + item.decStatus + "</div>" +
+    btnHtml +
+  "</div>";
+}
+
 function renderRentals() {
   var html = "<div class='rental-section-title'>Goverdhan Vilas (11 Monthly Rentals)</div><div class='rentals-grid'>";
   for (var i = 0; i < RENTALS.GV.length; i++) {
-    var gv = RENTALS.GV[i];
-    var gvMsg = encodeURIComponent("Hello " + gv.name + ", friendly reminder for your monthly rent at Ashish Guest House (Goverdhan Vilas - " + gv.room + ").");
-    html += "<div class='rental-card'>" +
-      "<div class='rental-room'>" + gv.room + "</div>" +
-      "<div class='rental-name'>" + gv.name + "</div>" +
-      "<div class='rental-amt'>" + gv.rent + "</div>" +
-      "<a class='btn-whatsapp' href='https://wa.me/" + gv.phone + "?text=" + gvMsg + "' target='_blank'>WhatsApp Reminder</a>" +
-    "</div>";
+    html += renderRentalCard(RENTALS.GV[i], "Goverdhan Vilas");
   }
   html += "</div><div class='rental-section-title'>Udaipole (1 Monthly Rental)</div><div class='rentals-grid'>";
   for (var j = 0; j < RENTALS.UP.length; j++) {
-    var up = RENTALS.UP[j];
-    var upMsg = encodeURIComponent("Hello " + up.name + ", friendly reminder for your monthly rent (" + up.rent + ") at Ashish Guest House (Udaipole - " + up.room + ").");
-    html += "<div class='rental-card'>" +
-      "<div class='rental-room'>" + up.room + "</div>" +
-      "<div class='rental-name'>" + up.name + "</div>" +
-      "<div class='rental-amt'>" + up.rent + "</div>" +
-      "<a class='btn-whatsapp' href='https://wa.me/" + up.phone + "?text=" + upMsg + "' target='_blank'>WhatsApp Reminder</a>" +
-    "</div>";
+    html += renderRentalCard(RENTALS.UP[j], "Udaipole");
   }
   html += "</div>";
   document.getElementById("rentalsContainer").innerHTML = html;
@@ -272,11 +287,32 @@ function openBlockModal(roomId) {
   var dates = getDatesInRange(checkIn, checkOut);
   var existingNote = getBookingNoteForRoom(roomId, dates);
 
-  document.getElementById("modalRoomTitle").textContent = room.propName + " · Room " + room.num;
+  document.getElementById("modalRoomTitle").textContent = room.label + " · " + room.propName;
   document.getElementById("modalPrefillSummary").innerHTML =
-    "<strong>Dates:</strong> " + checkIn + " to " + checkOut + " (" + dates.length + " night(s))<br>" +
+    "<strong>Check-in:</strong> " + checkIn + " (12:00 PM)<br>" +
+    "<strong>Check-out:</strong> " + checkOut + " (11:00 AM)<br>" +
     "<strong>Room:</strong> " + room.bed + " · " + room.ac + " · " + room.size + "<br>" +
     "<strong>Guests:</strong> " + adults + " Adult(s)" + (parseInt(children10, 10) > 0 ? " + " + children10 + " Child(>10 yrs)" : "");
+
+  // Build 2027 Demand Calendar Tooltip
+  var tooltipEl = document.getElementById("demandTooltip");
+  var eventsFound = [];
+  for (var dIdx = 0; dIdx < dates.length; dIdx++) {
+    var dt = dates[dIdx];
+    if (CALENDAR_EVENTS_2027[dt]) {
+      var ev = CALENDAR_EVENTS_2027[dt];
+      eventsFound.push("• <strong>" + dt + ":</strong> " + ev.event + " (" + ev.category + " — Demand: " + ev.demand + ")");
+    }
+  }
+  if (eventsFound.length > 0) {
+    tooltipEl.className = "demand-tooltip";
+    tooltipEl.innerHTML = "<strong>Pricing Tip (2027 Demand Calendar):</strong><br>" + eventsFound.join("<br>");
+    tooltipEl.classList.remove("hidden");
+  } else {
+    tooltipEl.className = "demand-tooltip normal";
+    tooltipEl.innerHTML = "<strong>Pricing Tip:</strong> Normal demand dates — no major holiday, long weekend, or exam flagged in your 2027 calendar.";
+    tooltipEl.classList.remove("hidden");
+  }
 
   document.getElementById("custPhone").value = "";
   document.getElementById("negPrice").value = "";
@@ -284,11 +320,8 @@ function openBlockModal(roomId) {
   document.getElementById("advancePreview").innerHTML = "50% Advance to Confirm: <strong>&#8377;--</strong>";
 
   var unblockBtn = document.getElementById("unblockBtn");
-  if (existingNote) {
-    unblockBtn.classList.remove("hidden");
-  } else {
-    unblockBtn.classList.add("hidden");
-  }
+  if (existingNote) unblockBtn.classList.remove("hidden");
+  else unblockBtn.classList.add("hidden");
 
   document.getElementById("blockModal").classList.remove("hidden");
 }
@@ -360,16 +393,19 @@ function blockAndSendWhatsApp() {
   var checkOut = document.getElementById("checkOut").value;
   var adults = document.getElementById("adults").value;
   var children10 = document.getElementById("children10").value;
+  var mapLink = PROPERTY_MAP_LINKS[room.prop];
 
   saveLocalBlock(guestName + " (₹" + price + " - Adv ₹" + advance + " pending)");
 
   var msg = "Hello " + guestName + ",\n\n" +
     "Thank you for your enquiry at *Ashish Guest House, Udaipur*.\n" +
     "• *Property:* " + room.propName + "\n" +
-    "• *Room:* " + room.num + " (" + room.bed + ", " + room.ac + ", " + room.size + ")\n" +
-    "• *Dates:* " + checkIn + " to " + checkOut + "\n" +
+    "• *Room:* " + room.label + " (" + room.bed + ", " + room.ac + ", " + room.size + ")\n" +
+    "• *Check-in:* " + checkIn + " at 12:00 PM\n" +
+    "• *Check-out:* " + checkOut + " at 11:00 AM\n" +
     "• *Guests:* " + adults + " Adult(s)" + (parseInt(children10, 10) > 0 ? " + " + children10 + " Child(>10 yrs)" : "") + "\n" +
-    "• *Total Price:* ₹" + price + "\n\n" +
+    "• *Total Price:* ₹" + price + "\n" +
+    "• *Google Maps Location:* " + mapLink + "\n\n" +
     "To block and confirm this room, please pay *50% advance (₹" + advance + ")*. Without the advance payment, the booking will not be counted.\n\n" +
     "Please reply once the advance is sent.";
 
@@ -386,12 +422,8 @@ function unblockCurrentRoom() {
   var blocks = loadBookings();
   for (var i = 0; i < dates.length; i++) {
     var d = dates[i];
-    if (blocks[d] && blocks[d][activeModalRoomId]) {
-      delete blocks[d][activeModalRoomId];
-    }
-    if (SEED_BOOKINGS[d] && SEED_BOOKINGS[d][activeModalRoomId]) {
-      delete SEED_BOOKINGS[d][activeModalRoomId];
-    }
+    if (blocks[d] && blocks[d][activeModalRoomId]) delete blocks[d][activeModalRoomId];
+    if (SEED_BOOKINGS[d] && SEED_BOOKINGS[d][activeModalRoomId]) delete SEED_BOOKINGS[d][activeModalRoomId];
   }
   saveBookings(blocks);
   closeBlockModal();
