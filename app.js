@@ -148,12 +148,15 @@ function renderAll() {
   var adults = parseInt(document.getElementById("adults").value, 10) || 1;
   var children10 = parseInt(document.getElementById("children10").value, 10) || 0;
   var requiredBeds = adults + children10;
+  var isMultiRoomGroup = requiredBeds > 4;
   var showAllCap = document.getElementById("showAllCapacities").checked;
   var showOccupied = currentRole === "admin" && document.getElementById("showOccupied").checked;
 
   var dates = getDatesInRange(checkIn, checkOut);
   document.getElementById("nightsBadge").textContent = dates.length + (dates.length === 1 ? " Night" : " Nights");
-  document.getElementById("bedsBadge").textContent = showAllCap ? "Showing all capacities" : "Matching: " + requiredBeds + "-Person Rooms";
+  document.getElementById("bedsBadge").textContent = isMultiRoomGroup
+    ? "Group: " + requiredBeds + " Guests (Combine multiple rooms)"
+    : (showAllCap ? "Showing all capacities" : "Matching: " + requiredBeds + "-Person Rooms");
 
   var roomsContainer = document.getElementById("roomsContainer");
   var rentalsContainer = document.getElementById("rentalsContainer");
@@ -181,20 +184,28 @@ function renderAll() {
 
   var filtered = [];
   var freeCount = 0;
+  var totalFreeBeds = 0;
   for (var i = 0; i < ROOMS.length; i++) {
     var r = ROOMS[i];
     if (currentTab !== "ALL" && r.prop !== currentTab) continue;
-    if (!showAllCap && r.capacity !== requiredBeds) continue;
+    if (!isMultiRoomGroup && !showAllCap && r.capacity !== requiredBeds) continue;
 
     var note = getBookingNoteForRoom(r.id, dates);
     if (note && !showOccupied) continue;
-    if (!note) freeCount++;
+    if (!note) {
+      freeCount++;
+      totalFreeBeds += r.capacity;
+    }
     filtered.push({ room: r, note: note });
   }
 
-  statsBar.textContent = showOccupied
-    ? filtered.length + " room(s) shown · " + freeCount + " available · " + (filtered.length - freeCount) + " occupied"
-    : freeCount + " available room(s) for selected dates";
+  if (isMultiRoomGroup) {
+    statsBar.textContent = freeCount + " available room(s) · Total free capacity: " + totalFreeBeds + " guests (needed: " + requiredBeds + ")";
+  } else {
+    statsBar.textContent = showOccupied
+      ? filtered.length + " room(s) shown · " + freeCount + " available · " + (filtered.length - freeCount) + " occupied"
+      : freeCount + " available room(s) for selected dates";
+  }
 
   if (filtered.length === 0) {
     roomsContainer.innerHTML = "<div class='rules-card'>No available rooms match <strong>" + requiredBeds + " person(s)</strong> for these dates.</div>";
