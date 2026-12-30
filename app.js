@@ -108,7 +108,9 @@ function showAdminPinBox() {
   document.getElementById("pinSubmitBtn").textContent = "Unlock Admin";
   document.getElementById("pinBox").classList.remove("hidden");
   document.getElementById("pinError").classList.add("hidden");
-  document.getElementById("pinInput").value = "";
+  var saved = "";
+  try { saved = localStorage.getItem("agh_saved_admin_pin") || ""; } catch (e) {}
+  document.getElementById("pinInput").value = saved;
   document.getElementById("pinInput").focus();
 }
 function showStaffPinBox() {
@@ -129,10 +131,19 @@ function enterAsStaff() { showStaffPinBox(); }
 
 function verifyPin() {
   var val = document.getElementById("pinInput").value;
+  var remember = document.getElementById("rememberPinCheck") && document.getElementById("rememberPinCheck").checked;
   if (pendingPinRole === "admin" && val === ADMIN_PIN) {
+    try {
+      if (remember) localStorage.setItem("agh_saved_admin_pin", val);
+      else localStorage.removeItem("agh_saved_admin_pin");
+    } catch (e) {}
     currentRole = "admin";
     openApp();
   } else if (pendingPinRole === "staff" && val.toLowerCase() === STAFF_PIN) {
+    try {
+      if (remember) localStorage.setItem("agh_saved_staff_pin", val);
+      else localStorage.removeItem("agh_saved_staff_pin");
+    } catch (e) {}
     currentRole = "staff";
     openApp();
   } else {
@@ -699,15 +710,18 @@ function parseBookingNote(note) {
     res.isOnline = true;
   }
 
-  // Pattern 1: "Guest (₹3000 - Adv ₹1500 pending)"
+  // Pattern 1: "Guest (₹3000 - Adv ₹1500 pending)" -> always show 50% Paid and 50% Due
   var advMatch = raw.match(/^(.*?)\s*\(\s*₹?([\d,]+)\s*-\s*Adv\s*₹?([\d,]+)\s*pending\s*\)/i);
   if (advMatch) {
     res.name = advMatch[1].trim() || "Guest";
     res.total = advMatch[2].replace(/,/g, "");
     var tot = parseFloat(res.total);
-    var adv = parseFloat(advMatch[3].replace(/,/g, ""));
-    res.paid = ""; // pending
-    res.due = !isNaN(tot) ? String(tot) : "";
+    if (!isNaN(tot) && tot > 0) {
+      var half = Math.round(tot * 0.5);
+      res.paid = String(half);
+      res.due = String(tot - half);
+    }
+    res.isOnline = true;
     return res;
   }
 
@@ -738,6 +752,11 @@ function parseBookingNote(note) {
       .replace(/\s+/g, " ")
       .trim() || "Guest";
     return res;
+  }
+
+  // Fallback mobile number for Kunal Ketan / Ketan Kunal if not stored in Firebase note yet
+  if (!res.phone && /kunal|ketan/i.test(res.name)) {
+    res.phone = "7698796829";
   }
 
   return res;
