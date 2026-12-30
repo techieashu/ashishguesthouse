@@ -54,10 +54,10 @@
       <!-- CHECK-IN / CHECK-OUT NOTICE (ABOVE DATE RANGE) -->
       <div class="checkin-notice">
         <div><strong>Check-in:</strong> 12:00 PM &middot; <strong>Check-out:</strong> 11:00 AM</div>
-        <div class="checkin-sub">Early check-in &amp; late check-out are subject to availability. Extra mattress: <strong>&#8377;300</strong>.</div>
+        <div class="checkin-sub">Early check-in &amp; late check-out are subject to availability.</div>
       </div>
 
-      <!-- SINGLE UNIFIED DATE RANGE & GUEST COUNT (NUMBER INPUTS) -->
+      <!-- SINGLE UNIFIED DATE RANGE, ROOMS & GUEST COUNT -->
       <section class="filter-card">
         <div class="filter-grid">
           <div class="field">
@@ -69,13 +69,17 @@
             <input type="date" id="checkOut" min="2026-12-21" max="2027-12-31" value="2026-12-31">
           </div>
         </div>
-        <div class="filter-grid">
+        <div class="filter-grid" style="grid-template-columns: 1fr 1fr 1fr;">
+          <div class="field">
+            <label for="numRooms">Rooms</label>
+            <input type="number" id="numRooms" min="1" max="25" value="1" inputmode="numeric">
+          </div>
           <div class="field">
             <label for="adults">Adults</label>
             <input type="number" id="adults" min="1" max="100" value="2" inputmode="numeric">
           </div>
           <div class="field">
-            <label for="children10">Children (&gt;10 yrs = 1 bed)</label>
+            <label for="children10">Child (&gt;10y)</label>
             <input type="number" id="children10" min="0" max="50" value="0" inputmode="numeric">
           </div>
         </div>
@@ -131,7 +135,7 @@
         <h3>House Rules &amp; Booking Policy</h3>
         <ul>
           <li>50% advance payment is required to block/confirm a room.</li>
-          <li>Extra mattress is available at <strong>&#8377;300</strong> per mattress.</li>
+          <li>Extra mattress is available at <strong>&#8377;300</strong> per mattress (in select rooms only).</li>
           <li><strong>No alcohol and no smoking</strong> allowed inside the guest house premises.</li>
         </ul>
       </section>
@@ -153,7 +157,7 @@
 
         <div class="field">
           <label for="custPhone">Customer WhatsApp Number *</label>
-          <input type="tel" id="custPhone" placeholder="e.g. 9876543210" maxlength="13">
+          <input type="tel" id="custPhone" placeholder="e.g. 9876543210">
         </div>
 
         <div class="field">
@@ -189,6 +193,10 @@
       </div>
       <div id="printableBookingForm" class="booking-form-sheet"></div>
       <div class="modal-actions no-print" style="margin-top:12px;">
+        <button class="btn-whatsapp" onclick="sendBookingFormWhatsApp('customer')">WhatsApp Customer</button>
+        <button class="btn-whatsapp" style="background:#0d9488;" onclick="sendBookingFormWhatsApp('staff')">WhatsApp Staff Entry</button>
+      </div>
+      <div class="modal-actions no-print" style="margin-top:8px;">
         <button class="btn-secondary" onclick="closeConfirmationForm()">Close</button>
         <button class="btn-primary" onclick="window.print()">Print / Save PDF</button>
       </div>
