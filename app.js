@@ -5,8 +5,11 @@ var firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 var dbRef = firebase.database().ref("blocks");
 
-var currentRole = null; // "customer" or "admin"
+var STAFF_PIN = "staff";
+var currentRole = null; // "customer", "staff", or "admin"
+var pendingPinRole = null; // "staff" or "admin"
 var currentTab = "ALL";
+var currentCheckinsDay = "today"; // "yesterday", "today", or "tomorrow"
 var activeModalRoomId = null;
 var cloudBlocks = {};
 
@@ -100,22 +103,43 @@ function getAvailableCountForDates(dates) {
 
 /* ROLE GATE */
 function showAdminPinBox() {
+  pendingPinRole = "admin";
+  document.getElementById("pinLabel").textContent = "Enter Admin Password";
+  document.getElementById("pinSubmitBtn").textContent = "Unlock Admin";
   document.getElementById("pinBox").classList.remove("hidden");
   document.getElementById("pinError").classList.add("hidden");
   document.getElementById("pinInput").value = "";
   document.getElementById("pinInput").focus();
 }
-function hideAdminPinBox() { document.getElementById("pinBox").classList.add("hidden"); }
+function showStaffPinBox() {
+  pendingPinRole = "staff";
+  document.getElementById("pinLabel").textContent = "Enter Staff Password";
+  document.getElementById("pinSubmitBtn").textContent = "Unlock Staff";
+  document.getElementById("pinBox").classList.remove("hidden");
+  document.getElementById("pinError").classList.add("hidden");
+  document.getElementById("pinInput").value = "";
+  document.getElementById("pinInput").focus();
+}
+function hideAdminPinBox() {
+  pendingPinRole = null;
+  document.getElementById("pinBox").classList.add("hidden");
+}
 function enterAsCustomer() { currentRole = "customer"; openApp(); }
+function enterAsStaff() { showStaffPinBox(); }
 
-function verifyAdminPin() {
-  if (document.getElementById("pinInput").value === ADMIN_PIN) {
+function verifyPin() {
+  var val = document.getElementById("pinInput").value;
+  if (pendingPinRole === "admin" && val === ADMIN_PIN) {
     currentRole = "admin";
+    openApp();
+  } else if (pendingPinRole === "staff" && val.toLowerCase() === STAFF_PIN) {
+    currentRole = "staff";
     openApp();
   } else {
     document.getElementById("pinError").classList.remove("hidden");
   }
 }
+function verifyAdminPin() { verifyPin(); }
 
 function openApp() {
   document.getElementById("roleGate").classList.add("hidden");
@@ -124,6 +148,8 @@ function openApp() {
   var rentalsTab = document.getElementById("tabRentals");
   var reportsTab = document.getElementById("tabReports");
   var occupiedWrap = document.getElementById("adminShowOccupiedWrap");
+  var todayCheckinsSec = document.getElementById("todayCheckinsSection");
+  var mainControlsWrap = document.getElementById("mainControlsWrap");
   document.getElementById("showOccupied").checked = false;
 
   if (currentRole === "admin") {
@@ -131,11 +157,22 @@ function openApp() {
     rentalsTab.classList.remove("hidden");
     reportsTab.classList.remove("hidden");
     occupiedWrap.classList.remove("hidden");
+    todayCheckinsSec.classList.remove("hidden");
+    mainControlsWrap.classList.remove("hidden");
+  } else if (currentRole === "staff") {
+    badge.textContent = "Staff View (Yesterday / Today / Tomorrow)";
+    rentalsTab.classList.add("hidden");
+    reportsTab.classList.add("hidden");
+    occupiedWrap.classList.add("hidden");
+    todayCheckinsSec.classList.remove("hidden");
+    mainControlsWrap.classList.add("hidden");
   } else {
     badge.textContent = "Customer View";
     rentalsTab.classList.add("hidden");
     reportsTab.classList.add("hidden");
     occupiedWrap.classList.add("hidden");
+    todayCheckinsSec.classList.add("hidden");
+    mainControlsWrap.classList.remove("hidden");
     if (currentTab === "RENTALS" || currentTab === "REPORTS") currentTab = "ALL";
   }
   renderAll();
@@ -168,7 +205,97 @@ function setTab(tab) {
   renderAll();
 }
 
+function setCheckinsDay(day) {
+  currentCheckinsDay = day;
+  var ids = ["ciYesterday", "ciToday", "ciTomorrow"];
+  for (var i = 0; i < ids.length; i++) {
+    var el = document.getElementById(ids[i]);
+    if (el) el.classList.remove("active");
+  }
+  if (day === "yesterday" && document.getElementById("ciYesterday")) document.getElementById("ciYesterday").classList.add("active");
+  if (day === "today" && document.getElementById("ciToday")) document.getElementById("ciToday").classList.add("active");
+  if (day === "tomorrow" && document.getElementById("ciTomorrow")) document.getElementById("ciTomorrow").classList.add("active");
+  renderTodayCheckins();
+}
+
+function renderTodayCheckins() {
+  var baseDate = formatDateISO(new Date());
+  var targetDate = baseDate;
+  var headingText = "Today's Check-ins";
+  if (currentCheckinsDay === "yesterday") {
+    targetDate = addDays(baseDate, -1);
+    headingText = "Yesterday's Check-ins";
+  } else if (currentCheckinsDay === "tomorrow") {
+    targetDate = addDays(baseDate, 1);
+    headingText = "Tomorrow's Check-ins";
+  }
+
+  var headingEl = document.getElementById("checkinsHeading");
+  var dateEl = document.getElementById("todayCheckinsDate");
+  var countEl = document.getElementById("todayCheckinsCount");
+  var listEl = document.getElementById("todayCheckinsList");
+  if (!listEl) return;
+
+  if (headingEl) headingEl.textContent = headingText;
+  if (dateEl) dateEl.textContent = "Date: " + targetDate;
+
+  var blocks = loadBookings();
+  var dayMap = {};
+  if (SEED_BOOKINGS[targetDate]) {
+    for (var sk in SEED_BOOKINGS[targetDate]) dayMap[sk] = SEED_BOOKINGS[targetDate][sk];
+  }
+  if (blocks[targetDate]) {
+    for (var bk in blocks[targetDate]) dayMap[bk] = blocks[targetDate][bk];
+  }
+
+  var rows = [];
+  for (var roomId in dayMap) {
+    if (dayMap[roomId]) {
+      var parsed = parseBookingNote(dayMap[roomId]);
+      rows.push({
+        roomId: roomId,
+        roomLabel: roomId.replace("-", " "),
+        name: parsed.name || dayMap[roomId],
+        phone: parsed.phone || "",
+        rawNote: dayMap[roomId]
+      });
+    }
+  }
+  rows.sort(function(a, b) { return a.roomId.localeCompare(b.roomId); });
+
+  if (countEl) countEl.textContent = rows.length + " Check-in" + (rows.length === 1 ? "" : "s");
+
+  if (rows.length === 0) {
+    listEl.innerHTML = "<div class='today-checkins-sub'>No reservations for " + targetDate + ".</div>";
+    return;
+  }
+
+  var html = "";
+  for (var i = 0; i < rows.length; i++) {
+    var row = rows[i];
+    var phHtml = row.phone
+      ? "<a href='tel:+91" + row.phone + "'>+91 " + row.phone + "</a>"
+      : "No mobile on file";
+    html += "<div class='checkin-row'>" +
+      "<div class='checkin-row-main'>" +
+        "<div class='checkin-room'>" + row.roomLabel + "</div>" +
+        "<div class='checkin-name'>" + row.name + "</div>" +
+        "<div class='checkin-phone'>Mobile: " + phHtml + "</div>" +
+      "</div>" +
+      "<button class='btn-secondary' onclick=\"openConfirmationForm('" + row.roomId + "','" + targetDate + "','" + row.rawNote.replace(/'/g, "") + "')\">Form</button>" +
+    "</div>";
+  }
+  listEl.innerHTML = html;
+}
+
 function renderAll() {
+  if (currentRole === "staff") {
+    renderTodayCheckins();
+    return;
+  }
+  if (currentRole === "admin") {
+    renderTodayCheckins();
+  }
   var checkIn = document.getElementById("checkIn").value;
   var checkOut = document.getElementById("checkOut").value;
   var numRooms = parseInt(document.getElementById("numRooms").value, 10) || 1;
@@ -480,8 +607,12 @@ function blockRoomOnly() {
   var name = document.getElementById("guestName").value.trim() || "Blocked";
   var price = document.getElementById("negPrice").value.trim();
   var phone = cleanPhoneNumber(document.getElementById("custPhone").value);
-  var note = price ? name + " (₹" + price + ")" : name;
-  if (phone) note += " | Ph: " + phone;
+  if (!phone || phone.length < 10) {
+    alert("Please enter the customer's 10-digit mobile number before blocking the room.");
+    document.getElementById("custPhone").focus();
+    return;
+  }
+  var note = price ? name + " (₹" + price + ") | Ph: " + phone : name + " | Ph: " + phone;
   saveCloudBlock(note);
   closeBlockModal();
   renderAll();
