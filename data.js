@@ -32,7 +32,7 @@ var ROOMS = [
   { id: "UP-202", label: "UP 202", prop: "UP", propName: "Udaipole", num: "202", bed: "Double Bed", capacity: 2, size: "100 sq ft", ac: "AC", attach: "Attached", mattress: "No", img: "up102.JPG" },
   { id: "UP-203", label: "UP 203", prop: "UP", propName: "Udaipole", num: "203", bed: "Double Bed", capacity: 2, size: "100 sq ft", ac: "Non-AC", attach: "Attached", mattress: "No", img: "up203.jpeg" },
   { id: "UP-204", label: "UP 204", prop: "UP", propName: "Udaipole", num: "204", bed: "Double Bed", capacity: 2, size: "85 sq ft", ac: "Non-AC", attach: "Attached", mattress: "No", img: "up204.jpeg" },
-  { id: "UP-205", label: "UP 205", prop: "UP", propName: "Udaipole", num: "205", bed: "Double Bed", capacity: 2, size: "160 sq ft", ac: "AC", attach: "Attached", mattress: "No", img: "up205.jpeg" },
+  { id: "UP-205", label: "UP 205", prop: "UP", propName: "Udaipole", num: "205", bed: "Double Bed + Extra", capacity: 3, size: "160 sq ft", ac: "AC", attach: "Attached", mattress: "Extra Mattress", img: "up205.jpeg" },
   { id: "UP-G1",  label: "UP G1",  prop: "UP", propName: "Udaipole", num: "G1",  bed: "Family Room (4 Bed)", capacity: 4, size: "170 sq ft", ac: "AC", attach: "Attached", mattress: "Extra Mattress", img: "up_g1.jpg" },
   { id: "UP-G2",  label: "UP G2",  prop: "UP", propName: "Udaipole", num: "G2",  bed: "Family Room (4 Bed)", capacity: 4, size: "165 sq ft", ac: "AC", attach: "Attached", mattress: "Extra Mattress", img: "up_g2.jpg" }
 ];
