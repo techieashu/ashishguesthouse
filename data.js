@@ -9,32 +9,32 @@ var PROPERTY_MAP_LINKS = {
 };
 
 var ROOMS = [
-  // GOVERDHAN VILAS (13 rooms) - GV 101, 102, 103, 201, 202 have 3 adults occupancy
+  // GOVERDHAN VILAS (13 rooms) - Approx in Sq ft from PDF
   { id: "GV-101", label: "GV 101", prop: "GV", propName: "Goverdhan Vilas", num: "101", bed: "Double Bed + Extra", capacity: 3, size: "140 sq ft", ac: "AC", attach: "Attached", mattress: "Extra Mattress", img: "gv101.jpg" },
-  { id: "GV-102", label: "GV 102", prop: "GV", propName: "Goverdhan Vilas", num: "102", bed: "Double Bed + Extra", capacity: 3, size: "150 sq ft", ac: "AC", attach: "Attached", mattress: "Extra Mattress", img: "gv102.JPG" },
-  { id: "GV-103", label: "GV 103", prop: "GV", propName: "Goverdhan Vilas", num: "103", bed: "Double Bed + Extra", capacity: 3, size: "150 sq ft", ac: "AC", attach: "Attached", mattress: "Extra Mattress", img: "gv103.JPG" },
+  { id: "GV-102", label: "GV 102", prop: "GV", propName: "Goverdhan Vilas", num: "102", bed: "Double Bed + Extra", capacity: 3, size: "180 sq ft", ac: "AC", attach: "Attached", mattress: "Extra Mattress", img: "gv102.JPG" },
+  { id: "GV-103", label: "GV 103", prop: "GV", propName: "Goverdhan Vilas", num: "103", bed: "Double Bed + Extra", capacity: 3, size: "165 sq ft", ac: "AC", attach: "Attached", mattress: "Extra Mattress", img: "gv103.JPG" },
   { id: "GV-201", label: "GV 201", prop: "GV", propName: "Goverdhan Vilas", num: "201", bed: "Double Bed + Extra", capacity: 3, size: "160 sq ft", ac: "AC", attach: "Attached", mattress: "Extra Mattress", img: "gv201.JPG" },
-  { id: "GV-202", label: "GV 202", prop: "GV", propName: "Goverdhan Vilas", num: "202", bed: "Double Bed + Extra", capacity: 3, size: "150 sq ft", ac: "AC", attach: "Attached", mattress: "Extra Mattress", img: "gv202.png" },
-  { id: "GV-203", label: "GV 203", prop: "GV", propName: "Goverdhan Vilas", num: "203", bed: "Double Bed", capacity: 2, size: "150 sq ft", ac: "AC", attach: "Attached", mattress: "No", img: "gv203.JPG" },
-  { id: "GV-205", label: "GV 205", prop: "GV", propName: "Goverdhan Vilas", num: "205", bed: "Double Bed", capacity: 2, size: "150 sq ft", ac: "AC", attach: "Attached", mattress: "No", img: "gv205.JPG" },
-  { id: "GV-209", label: "GV 209", prop: "GV", propName: "Goverdhan Vilas", num: "209", bed: "Single Bed", capacity: 1, size: "110 sq ft", ac: "Non-AC", attach: "Attached", mattress: "No", img: "gv204.JPG" },
-  { id: "GV-212", label: "GV 212", prop: "GV", propName: "Goverdhan Vilas", num: "212", bed: "Double Bed", capacity: 2, size: "150 sq ft", ac: "AC", attach: "Attached", mattress: "No", img: "gv206.JPG" },
-  { id: "GV-301", label: "GV 301", prop: "GV", propName: "Goverdhan Vilas", num: "301", bed: "Double Bed", capacity: 2, size: "160 sq ft", ac: "AC", attach: "Attached", mattress: "No", img: "gv304.jpeg" },
-  { id: "GV-305", label: "GV 305", prop: "GV", propName: "Goverdhan Vilas", num: "305", bed: "Family Room", capacity: 4, size: "240 sq ft", ac: "AC", attach: "Attached", mattress: "Extra Mattress", img: "gv305.jpeg" },
-  { id: "GV-308", label: "GV 308", prop: "GV", propName: "Goverdhan Vilas", num: "308", bed: "Double Bed", capacity: 2, size: "150 sq ft", ac: "AC", attach: "Attached", mattress: "No", img: "gv309.jpeg" },
-  { id: "GV-310", label: "GV 310", prop: "GV", propName: "Goverdhan Vilas", num: "310", bed: "Single Bed", capacity: 1, size: "110 sq ft", ac: "Non-AC", attach: "Attached", mattress: "No", img: "gv310.jpeg" },
+  { id: "GV-202", label: "GV 202", prop: "GV", propName: "Goverdhan Vilas", num: "202", bed: "Double Bed + Extra", capacity: 3, size: "100 sq ft", ac: "AC", attach: "Attached", mattress: "Extra Mattress", img: "gv202.png" },
+  { id: "GV-203", label: "GV 203", prop: "GV", propName: "Goverdhan Vilas", num: "203", bed: "Double Bed", capacity: 2, size: "125 sq ft", ac: "AC", attach: "Attached", mattress: "No", img: "gv203.JPG" },
+  { id: "GV-205", label: "GV 205", prop: "GV", propName: "Goverdhan Vilas", num: "205", bed: "Double Bed", capacity: 2, size: "100 sq ft", ac: "AC", attach: "Attached", mattress: "No", img: "gv205.JPG" },
+  { id: "GV-209", label: "GV 209", prop: "GV", propName: "Goverdhan Vilas", num: "209", bed: "Single Bed", capacity: 1, size: "100 sq ft", ac: "Non-AC", attach: "Attached", mattress: "No", img: "gv204.JPG" },
+  { id: "GV-212", label: "GV 212", prop: "GV", propName: "Goverdhan Vilas", num: "212", bed: "Double Bed", capacity: 2, size: "130 sq ft", ac: "AC", attach: "Attached", mattress: "No", img: "gv206.JPG" },
+  { id: "GV-301", label: "GV 301", prop: "GV", propName: "Goverdhan Vilas", num: "301", bed: "Double Bed", capacity: 2, size: "105 sq ft", ac: "AC", attach: "Attached", mattress: "No", img: "gv304.jpeg" },
+  { id: "GV-305", label: "GV 305", prop: "GV", propName: "Goverdhan Vilas", num: "305", bed: "Family Room", capacity: 4, size: "255 sq ft", ac: "AC", attach: "Attached", mattress: "Extra Mattress", img: "gv305.jpeg" },
+  { id: "GV-308", label: "GV 308", prop: "GV", propName: "Goverdhan Vilas", num: "308", bed: "Double Bed", capacity: 2, size: "120 sq ft", ac: "AC", attach: "Attached", mattress: "No", img: "gv309.jpeg" },
+  { id: "GV-310", label: "GV 310", prop: "GV", propName: "Goverdhan Vilas", num: "310", bed: "Single Bed", capacity: 1, size: "50 sq ft", ac: "Non-AC", attach: "Attached", mattress: "No", img: "gv310.jpeg" },
 
-  // UDAIPOLE (10 daily rooms) - UP G1 and UP G2 accommodate 4 people
-  { id: "UP-101", label: "UP 101", prop: "UP", propName: "Udaipole", num: "101", bed: "Double Bed", capacity: 2, size: "145 sq ft", ac: "AC", attach: "Attached", mattress: "No", img: "up101.JPG" },
-  { id: "UP-103", label: "UP 103", prop: "UP", propName: "Udaipole", num: "103", bed: "Double Bed", capacity: 2, size: "140 sq ft", ac: "Non-AC", attach: "Attached", mattress: "No", img: "up103.jpeg" },
-  { id: "UP-104", label: "UP 104", prop: "UP", propName: "Udaipole", num: "104", bed: "Double Bed", capacity: 2, size: "135 sq ft", ac: "Non-AC", attach: "Non-Attach", mattress: "No", img: "up104.JPG" },
-  { id: "UP-201", label: "UP 201", prop: "UP", propName: "Udaipole", num: "201", bed: "Double Bed", capacity: 2, size: "150 sq ft", ac: "AC", attach: "Attached", mattress: "No", img: "up201.jpeg" },
-  { id: "UP-202", label: "UP 202", prop: "UP", propName: "Udaipole", num: "202", bed: "Double Bed", capacity: 2, size: "150 sq ft", ac: "AC", attach: "Attached", mattress: "No", img: "up102.JPG" },
-  { id: "UP-203", label: "UP 203", prop: "UP", propName: "Udaipole", num: "203", bed: "Double Bed", capacity: 2, size: "140 sq ft", ac: "Non-AC", attach: "Attached", mattress: "No", img: "up203.jpeg" },
-  { id: "UP-204", label: "UP 204", prop: "UP", propName: "Udaipole", num: "204", bed: "Double Bed", capacity: 2, size: "140 sq ft", ac: "Non-AC", attach: "Attached", mattress: "No", img: "up204.jpeg" },
-  { id: "UP-205", label: "UP 205", prop: "UP", propName: "Udaipole", num: "205", bed: "Double Bed", capacity: 2, size: "150 sq ft", ac: "AC", attach: "Attached", mattress: "No", img: "up205.jpeg" },
-  { id: "UP-G1",  label: "UP G1",  prop: "UP", propName: "Udaipole", num: "G1",  bed: "Family Room (4 Bed)", capacity: 4, size: "155 sq ft", ac: "AC", attach: "Attached", mattress: "Extra Mattress", img: "up_g1.jpg" },
-  { id: "UP-G2",  label: "UP G2",  prop: "UP", propName: "Udaipole", num: "G2",  bed: "Family Room (4 Bed)", capacity: 4, size: "155 sq ft", ac: "AC", attach: "Attached", mattress: "Extra Mattress", img: "up_g2.jpg" }
+  // UDAIPOLE (10 daily rooms) - Approx in Sq ft from PDF
+  { id: "UP-101", label: "UP 101", prop: "UP", propName: "Udaipole", num: "101", bed: "Double Bed", capacity: 2, size: "125 sq ft", ac: "AC", attach: "Attached", mattress: "No", img: "up101.JPG" },
+  { id: "UP-103", label: "UP 103", prop: "UP", propName: "Udaipole", num: "103", bed: "Double Bed", capacity: 2, size: "100 sq ft", ac: "Non-AC", attach: "Attached", mattress: "No", img: "up103.jpeg" },
+  { id: "UP-104", label: "UP 104", prop: "UP", propName: "Udaipole", num: "104", bed: "Double Bed", capacity: 2, size: "60 sq ft", ac: "Non-AC", attach: "Non-Attach", mattress: "No", img: "up104.JPG" },
+  { id: "UP-201", label: "UP 201", prop: "UP", propName: "Udaipole", num: "201", bed: "Double Bed", capacity: 2, size: "125 sq ft", ac: "AC", attach: "Attached", mattress: "No", img: "up201.jpeg" },
+  { id: "UP-202", label: "UP 202", prop: "UP", propName: "Udaipole", num: "202", bed: "Double Bed", capacity: 2, size: "100 sq ft", ac: "AC", attach: "Attached", mattress: "No", img: "up102.JPG" },
+  { id: "UP-203", label: "UP 203", prop: "UP", propName: "Udaipole", num: "203", bed: "Double Bed", capacity: 2, size: "100 sq ft", ac: "Non-AC", attach: "Attached", mattress: "No", img: "up203.jpeg" },
+  { id: "UP-204", label: "UP 204", prop: "UP", propName: "Udaipole", num: "204", bed: "Double Bed", capacity: 2, size: "85 sq ft", ac: "Non-AC", attach: "Attached", mattress: "No", img: "up204.jpeg" },
+  { id: "UP-205", label: "UP 205", prop: "UP", propName: "Udaipole", num: "205", bed: "Double Bed", capacity: 2, size: "160 sq ft", ac: "AC", attach: "Attached", mattress: "No", img: "up205.jpeg" },
+  { id: "UP-G1",  label: "UP G1",  prop: "UP", propName: "Udaipole", num: "G1",  bed: "Family Room (4 Bed)", capacity: 4, size: "170 sq ft", ac: "AC", attach: "Attached", mattress: "Extra Mattress", img: "up_g1.jpg" },
+  { id: "UP-G2",  label: "UP G2",  prop: "UP", propName: "Udaipole", num: "G2",  bed: "Family Room (4 Bed)", capacity: 4, size: "165 sq ft", ac: "AC", attach: "Attached", mattress: "Extra Mattress", img: "up_g2.jpg" }
 ];
 
 // Seeded from your Dec 2026 - Jan 2027 CSV sheets
