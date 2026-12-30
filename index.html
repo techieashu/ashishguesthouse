@@ -4,13 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Ashish Guest House, Udaipur — Availability &amp; Admin</title>
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
-
   <script>
     tailwind.config = {
       theme: {
@@ -40,9 +37,8 @@
           }
         }
       }
-    }
+    };
   </script>
-
   <style>
     body {
       font-family: 'Inter', system-ui, sans-serif;
@@ -50,59 +46,39 @@
       color: #2A1D19;
       -webkit-tap-highlight-color: transparent;
     }
-
     @media (min-width: 640px) {
       .phone-frame {
-        max-width: 414px;
-        border-radius: 36px;
-        box-shadow:
-          0 25px 60px -12px rgba(58, 12, 20, 0.28),
-          0 0 0 10px #2b201d,
-          0 0 0 12px #C99A3B;
+        max-width: 420px;
+        border-radius: 32px;
+        box-shadow: 0 25px 60px -12px rgba(58, 12, 20, 0.28), 0 0 0 8px #2b201d, 0 0 0 10px #C99A3B;
         overflow: hidden;
         height: 92vh;
         max-height: 860px;
       }
     }
-
     .phone-scroll {
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       scrollbar-width: thin;
       scrollbar-color: #d6c5ad transparent;
     }
-    .phone-scroll::-webkit-scrollbar { width: 4px; }
-    .phone-scroll::-webkit-scrollbar-thumb {
-      background-color: #d6c5ad;
-      border-radius: 9999px;
-    }
-
     .room-grid-2 {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
-    }
-
-    .fade-in {
-      animation: fadeSlide 0.2s ease-out;
-    }
-    @keyframes fadeSlide {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
     }
   </style>
 </head>
 <body class="min-h-screen flex items-center justify-center sm:p-4">
 
-  <!-- Centered 414px Mobile Frame on Desktop, Full-Width on Mobile -->
-  <div class="phone-frame w-full sm:w-[414px] h-screen sm:h-[92vh] bg-cream flex flex-col relative">
+  <div class="phone-frame w-full sm:w-[420px] h-screen sm:h-[92vh] bg-cream flex flex-col relative">
 
-    <!-- ==================== HEADER ==================== -->
-    <header class="bg-maroon text-cream px-4 pt-3.5 pb-3 shadow-md shrink-0 z-20">
+    <!-- HEADER -->
+    <header class="bg-maroon text-cream px-3.5 pt-3 pb-2.5 shadow-md shrink-0 z-20">
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <!-- Inline SVG Rajasthani Arch -->
+        <div class="flex items-center gap-2 min-w-0">
           <div class="w-9 h-9 rounded-full bg-maroon-dark border border-gold/80 flex items-center justify-center shrink-0">
-            <svg class="w-5 h-5 text-gold-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="w-5 h-5 text-gold-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 2v2" />
               <path d="M7 9c0-3 2.5-5 5-5s5 2 5 5" />
               <path d="M5 9h14" />
@@ -112,30 +88,24 @@
             </svg>
           </div>
           <div class="min-w-0">
-            <h1 class="font-serif text-[15px] leading-tight font-bold text-white truncate">Ashish Guest House, Udaipur</h1>
-            <p class="text-[10.5px] text-gold-light font-medium truncate" id="header-subtitle">Live Availability • Customer View</p>
+            <h1 class="font-serif text-[14.5px] leading-tight font-bold text-white truncate">Ashish Guest House &bull; Udaipur</h1>
+            <p id="header-subtitle" class="text-[10.5px] text-gold-light font-medium truncate">Admin Mode &bull; Unlocked</p>
           </div>
         </div>
-
-        <!-- Admin Lock / Unlock Button -->
-        <button id="btn-admin-toggle" type="button"
-          class="shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-semibold border transition active:scale-95 bg-maroon-dark/80 border-gold/60 text-gold-light hover:bg-maroon-dark">
-          <svg id="admin-lock-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-          </svg>
-          <span id="admin-toggle-label">Admin</span>
+        <button id="btn-mode-toggle" type="button" onclick="window.toggleMode()"
+          class="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[10.5px] font-bold border transition active:scale-95 bg-emerald-600 border-emerald-300 text-white">
+          <span id="mode-toggle-label">Admin Mode</span>
         </button>
       </div>
 
-      <!-- Date Bar (30-Day Visual Calendar) -->
-      <div class="mt-3 flex items-center gap-1.5 bg-maroon-dark/70 border border-white/10 rounded-xl p-1">
-        <button id="btn-date-prev" type="button" aria-label="Previous Day"
-          class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white text-base font-bold flex items-center justify-center shrink-0 transition active:scale-95">
-          ‹
+      <!-- DATE BAR -->
+      <div class="mt-2.5 flex items-center gap-1.5 bg-maroon-dark/70 border border-white/10 rounded-xl p-1">
+        <button type="button" onclick="window.shiftDate(-1)" aria-label="Previous Day"
+          class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white text-base font-bold flex items-center justify-center shrink-0 active:scale-95">
+          &lsaquo;
         </button>
-        <button id="btn-open-calendar" type="button" aria-label="Open Calendar"
-          class="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-white/10 text-white text-xs font-semibold transition">
+        <button type="button" onclick="window.openCalendarModal()"
+          class="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-white/10 text-white text-xs font-semibold">
           <svg class="w-3.5 h-3.5 text-gold-light shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
             <line x1="16" y1="2" x2="16" y2="6"></line>
@@ -143,221 +113,209 @@
             <line x1="3" y1="10" x2="21" y2="10"></line>
           </svg>
           <span id="header-date-label" class="truncate">Wed, 30 Dec 2026</span>
-          <span class="text-[10px] text-gold-light/90 ml-0.5 border border-gold/40 rounded px-1">Calendar</span>
+          <span class="text-[9.5px] text-gold-light border border-gold/40 rounded px-1">Calendar</span>
         </button>
-        <button id="btn-date-next" type="button" aria-label="Next Day"
-          class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white text-base font-bold flex items-center justify-center shrink-0 transition active:scale-95">
-          ›
+        <button type="button" onclick="window.shiftDate(1)" aria-label="Next Day"
+          class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white text-base font-bold flex items-center justify-center shrink-0 active:scale-95">
+          &rsaquo;
         </button>
       </div>
     </header>
 
-    <!-- Inline Toast Banner -->
-    <div id="toast-container" class="px-4 pt-2 shrink-0 hidden">
-      <div id="toast" class="rounded-xl px-3 py-2 text-xs font-semibold flex items-center gap-2 shadow-sm border">
-        <span id="toast-text" class="flex-1 leading-snug"></span>
-        <button id="toast-close" type="button" class="text-sm font-bold opacity-70 hover:opacity-100 leading-none">&times;</button>
+    <!-- TOAST -->
+    <div id="toast-wrap" class="px-3.5 pt-2 shrink-0 hidden">
+      <div id="toast-box" class="rounded-xl px-3 py-2 text-xs font-semibold flex items-center justify-between gap-2 border">
+        <span id="toast-text" class="flex-1"></span>
+        <button type="button" onclick="window.hideToast()" class="font-bold text-sm leading-none">&times;</button>
       </div>
     </div>
 
-    <!-- ==================== SCROLLABLE MAIN CONTENT ==================== -->
-    <main id="main-scroll" class="phone-scroll flex-1 px-3.5 py-3 space-y-3.5 pb-6">
+    <!-- MAIN CONTENT -->
+    <main id="main-scroll" class="phone-scroll flex-1 px-3 py-3 space-y-3 pb-6">
 
-      <!-- ========= TAB 1: ROOMS (DEFAULT ACTIVE) ========= -->
-      <section id="view-rooms" class="fade-in space-y-3">
-        <!-- Property Tabs -->
+      <!-- PHONE ENQUIRY ROOM FINDER (ADMIN MODE ONLY) -->
+      <section id="finder-card" class="bg-white border border-gold/70 rounded-2xl p-3 shadow-sm space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 rounded-lg bg-maroon text-gold-light flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <h2 class="font-serif text-[13.5px] font-bold text-maroon leading-tight truncate">Phone Enquiry Room Finder</h2>
+              <p class="text-[9.5px] text-stone-500 truncate">Checks both properties for selected dates</p>
+            </div>
+          </div>
+          <button id="btn-finder-toggle" type="button" onclick="window.toggleFinderBody()"
+            class="text-[10px] font-bold text-maroon bg-maroon-soft border border-maroon/20 px-2.5 py-1 rounded-full shrink-0">
+            Hide
+          </button>
+        </div>
+
+        <div id="finder-body" class="space-y-2.5">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="finder-checkin" class="block text-[9.5px] font-bold text-stone-600 uppercase mb-0.5">Check-in</label>
+              <input id="finder-checkin" type="date" min="2026-12-30" max="2027-01-29" value="2026-12-30"
+                class="w-full border border-cream-border rounded-xl px-2 py-1.5 text-[11px] font-semibold bg-cream/60 text-stone-800" />
+            </div>
+            <div>
+              <label for="finder-checkout" class="block text-[9.5px] font-bold text-stone-600 uppercase mb-0.5">Check-out</label>
+              <input id="finder-checkout" type="date" min="2026-12-31" max="2027-01-30" value="2026-12-31"
+                class="w-full border border-cream-border rounded-xl px-2 py-1.5 text-[11px] font-semibold bg-cream/60 text-stone-800" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-cream/60 border border-cream-border rounded-xl px-2 py-1.5 flex items-center justify-between">
+              <span class="text-[10.5px] font-semibold text-stone-700">Adults</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="window.stepFinder('adults', -1)" class="w-6 h-6 rounded-full bg-cream-warm text-maroon font-bold flex items-center justify-center">&minus;</button>
+                <span id="finder-adults-val" class="w-4 text-center text-xs font-bold">2</span>
+                <button type="button" onclick="window.stepFinder('adults', 1)" class="w-6 h-6 rounded-full bg-maroon text-white font-bold flex items-center justify-center">+</button>
+              </div>
+            </div>
+            <div class="bg-cream/60 border border-cream-border rounded-xl px-2 py-1.5 flex items-center justify-between">
+              <div class="leading-tight">
+                <span class="text-[10px] font-semibold text-stone-700 block">Child &gt;10y</span>
+                <span class="text-[8.5px] text-amber-700 font-medium">1 bed each</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="window.stepFinder('children10', -1)" class="w-6 h-6 rounded-full bg-cream-warm text-maroon font-bold flex items-center justify-center">&minus;</button>
+                <span id="finder-children10-val" class="w-4 text-center text-xs font-bold">0</span>
+                <button type="button" onclick="window.stepFinder('children10', 1)" class="w-6 h-6 rounded-full bg-maroon text-white font-bold flex items-center justify-center">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <div class="flex-1 bg-gold-soft border border-gold/50 rounded-xl px-2.5 py-1.5 text-center">
+              <span class="text-[10.5px] font-bold text-maroon">Total Beds Needed: <span id="finder-total-beds">2</span></span>
+            </div>
+            <button type="button" onclick="window.runEnquiryFinder()"
+              class="px-4 py-2 rounded-xl bg-maroon text-white text-xs font-bold shadow active:scale-95 shrink-0">
+              Find Rooms
+            </button>
+          </div>
+
+          <div id="finder-results-wrap" class="hidden pt-2 border-t border-cream-border space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div id="finder-results-summary" class="text-[10.5px] font-bold text-emerald-800"></div>
+              <button type="button" onclick="window.clearFinderResults()" class="text-[10px] font-semibold text-stone-500 underline">Clear</button>
+            </div>
+            <div id="finder-results-grid" class="room-grid-2"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: ROOMS -->
+      <section id="view-rooms" class="space-y-2.5">
         <div class="grid grid-cols-2 gap-1.5 bg-cream-warm p-1 rounded-xl border border-cream-border">
-          <button id="prop-tab-gv" type="button"
-            class="py-2 px-2 rounded-lg text-[10.5px] font-bold transition bg-maroon text-white shadow-sm leading-tight">
-            Goverdhan Vilas<br /><span class="font-normal opacity-90">(13 Guest Rooms)</span>
+          <button id="prop-tab-gv" type="button" onclick="window.selectProperty('gv')"
+            class="py-2 px-2 rounded-lg text-[11px] font-bold bg-maroon text-white shadow-sm">
+            Goverdhan Vilas (13)
           </button>
-          <button id="prop-tab-up" type="button"
-            class="py-2 px-2 rounded-lg text-[10.5px] font-semibold transition text-maroon hover:bg-white/60 leading-tight">
-            Udaipole<br /><span class="font-normal opacity-80">(10 Guest Rooms)</span>
+          <button id="prop-tab-up" type="button" onclick="window.selectProperty('up')"
+            class="py-2 px-2 rounded-lg text-[11px] font-semibold text-maroon hover:bg-white/60">
+            Udaipole (10)
           </button>
         </div>
 
-        <!-- KPI Strip + Filter Chips -->
-        <div class="flex items-center justify-between gap-2 text-[11px] bg-white border border-cream-border rounded-xl px-2.5 py-2 shadow-sm">
-          <div id="rooms-kpi-text" class="font-semibold text-stone-700 leading-tight">
-            <span class="text-emerald-700 font-bold">6 Empty</span> • <span class="text-amber-700 font-bold">7 Filled</span>
-          </div>
-          <div class="flex gap-1">
-            <button type="button" data-filter="all" class="filter-pill px-2 py-1 rounded-full text-[10px] font-bold bg-maroon text-white">All</button>
-            <button type="button" data-filter="available" class="filter-pill px-2 py-1 rounded-full text-[10px] font-semibold bg-cream border border-cream-border text-stone-700">Available</button>
-            <button type="button" data-filter="filled" class="filter-pill px-2 py-1 rounded-full text-[10px] font-semibold bg-cream border border-cream-border text-stone-700">Filled</button>
-          </div>
-        </div>
-
-        <!-- Rentals Hidden Notice -->
         <div class="bg-gold-soft/80 border border-gold/40 rounded-lg px-2.5 py-1.5 text-[10px] text-stone-700 flex items-center justify-between">
-          <span id="rooms-hidden-note">11 monthly rentals are kept separate in the Rentals tab.</span>
-          <span id="rooms-admin-badge" class="hidden font-bold text-emerald-700">ADMIN ON</span>
+          <span>Monthly rentals hidden &bull; View in Rentals tab</span>
+          <span id="rooms-mode-badge" class="font-bold text-emerald-700">ADMIN</span>
         </div>
 
-        <!-- Strict 2-Column Room Grid -->
+        <div class="flex items-center justify-between gap-2 bg-white border border-cream-border rounded-xl px-2.5 py-2 shadow-sm text-[10.5px]">
+          <div id="rooms-kpi-text" class="font-semibold text-stone-700"></div>
+          <div class="flex gap-1">
+            <button id="flt-all" type="button" onclick="window.selectFilter('all')" class="px-2 py-1 rounded-full text-[9.5px] font-bold bg-maroon text-white">All</button>
+            <button id="flt-available" type="button" onclick="window.selectFilter('available')" class="px-2 py-1 rounded-full text-[9.5px] font-semibold bg-cream border border-cream-border text-stone-700">Free</button>
+            <button id="flt-filled" type="button" onclick="window.selectFilter('filled')" class="px-2 py-1 rounded-full text-[9.5px] font-semibold bg-cream border border-cream-border text-stone-700">Filled</button>
+          </div>
+        </div>
+
         <div id="rooms-grid" class="room-grid-2"></div>
       </section>
 
-      <!-- ========= TAB 2: RENTALS (ADMIN ONLY) ========= -->
-      <section id="view-rentals" class="fade-in hidden space-y-3">
-        <!-- Customer View Locked Card -->
-        <div id="rentals-locked" class="bg-white border border-cream-border rounded-2xl p-6 text-center space-y-3 shadow-sm mt-4">
-          <div class="w-12 h-12 rounded-full bg-maroon-soft text-maroon mx-auto flex items-center justify-center">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-            </svg>
+      <!-- TAB: RENTALS (ADMIN ONLY) -->
+      <section id="view-rentals" class="hidden space-y-3">
+        <div class="flex items-center justify-between bg-white border border-cream-border rounded-xl px-3 py-2.5 shadow-sm">
+          <div>
+            <h2 class="font-serif text-base font-bold text-maroon leading-tight">Monthly Rentals (12)</h2>
+            <p class="text-[10.5px] text-stone-500">11 Goverdhan Vilas &bull; 1 Udaipole</p>
           </div>
-          <h3 class="font-serif text-lg font-bold text-maroon">Admin PIN Required</h3>
-          <p class="text-xs text-stone-600">Monthly rental tenant details are private. Enter the Admin PIN to view all 12 rentals.</p>
-          <button id="btn-unlock-from-rentals" type="button"
-            class="px-5 py-2.5 rounded-xl bg-maroon text-white text-xs font-bold shadow hover:bg-maroon-dark transition active:scale-95">
-            Unlock Admin View
-          </button>
-        </div>
-
-        <!-- Unlocked Rentals Content -->
-        <div id="rentals-unlocked" class="hidden space-y-3.5">
-          <div class="flex items-center justify-between bg-white border border-cream-border rounded-xl px-3 py-2.5 shadow-sm">
-            <div>
-              <h2 class="font-serif text-base font-bold text-maroon leading-tight">Monthly Rentals (12)</h2>
-              <p class="text-[10.5px] text-stone-500">11 Goverdhan Vilas • 1 Udaipole</p>
-            </div>
-            <div class="text-right">
-              <div class="text-[9.5px] text-stone-500 uppercase font-semibold">Total / Mo</div>
-              <div id="rentals-total-sum" class="text-sm font-bold text-maroon">₹59,000</div>
-            </div>
+          <div class="text-right">
+            <div class="text-[9.5px] text-stone-500 uppercase font-semibold">Total / Mo</div>
+            <div id="rentals-total-sum" class="text-sm font-bold text-maroon"></div>
           </div>
-
-          <div id="rentals-list" class="space-y-4"></div>
         </div>
+        <div id="rentals-list" class="space-y-4"></div>
       </section>
 
-      <!-- ========= TAB 3: SUMMARY ========= -->
-      <section id="view-summary" class="fade-in hidden space-y-3.5">
+      <!-- TAB: SUMMARY -->
+      <section id="view-summary" class="hidden space-y-3">
         <div class="flex items-center justify-between">
           <div>
             <h2 class="font-serif text-lg font-bold text-maroon leading-tight">Occupancy Summary</h2>
-            <p class="text-[11px] text-stone-500" id="dash-date-label">Wed, 30 Dec 2026</p>
+            <p id="dash-date-label" class="text-[11px] text-stone-500"></p>
           </div>
-          <span id="dash-mode-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cream-warm border border-cream-border text-stone-600">
-            Customer View
-          </span>
         </div>
 
-        <!-- Combined Guest Rooms KPIs -->
         <div class="grid grid-cols-3 gap-2">
           <div class="bg-white border border-cream-border rounded-2xl p-3 text-center shadow-sm">
-            <div class="text-[10px] font-semibold text-stone-500 uppercase">Total</div>
+            <div class="text-[9.5px] font-semibold text-stone-500 uppercase">Total</div>
             <div id="kpi-total" class="text-2xl font-bold text-maroon mt-0.5">23</div>
-            <div class="text-[10px] text-stone-500 mt-0.5">Guest Rooms</div>
+            <div class="text-[9.5px] text-stone-500">Rooms</div>
           </div>
           <div class="bg-white border border-cream-border rounded-2xl p-3 text-center shadow-sm">
-            <div class="text-[10px] font-semibold text-emerald-700 uppercase">Available</div>
-            <div id="kpi-empty" class="text-2xl font-bold text-emerald-700 mt-0.5">10</div>
-            <div class="text-[10px] text-emerald-700/80 mt-0.5">Ready</div>
+            <div class="text-[9.5px] font-semibold text-emerald-700 uppercase">Free</div>
+            <div id="kpi-empty" class="text-2xl font-bold text-emerald-700 mt-0.5">0</div>
+            <div class="text-[9.5px] text-emerald-700/80">Available</div>
           </div>
           <div class="bg-white border border-cream-border rounded-2xl p-3 text-center shadow-sm">
-            <div class="text-[10px] font-semibold text-amber-700 uppercase">Filled</div>
-            <div id="kpi-filled" class="text-2xl font-bold text-amber-700 mt-0.5">13</div>
-            <div class="text-[10px] text-amber-700/80 mt-0.5">Occupied</div>
+            <div class="text-[9.5px] font-semibold text-amber-700 uppercase">Filled</div>
+            <div id="kpi-filled" class="text-2xl font-bold text-amber-700 mt-0.5">0</div>
+            <div class="text-[9.5px] text-amber-700/80">Occupied</div>
           </div>
         </div>
 
-        <!-- Goverdhan Vilas Card -->
-        <div class="bg-white border border-cream-border rounded-2xl p-3.5 shadow-sm space-y-2.5">
-          <div class="flex items-start justify-between">
-            <div>
-              <h3 class="text-sm font-bold text-maroon flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-maroon"></span>
-                Goverdhan Vilas
-              </h3>
-              <p class="text-[11px] text-stone-500 mt-0.5">13 Daily Guest Rooms</p>
-            </div>
-            <span id="dash-gv-pct" class="text-xs font-bold text-maroon bg-maroon-soft px-2 py-0.5 rounded-full">54% Full</span>
-          </div>
-          <div class="w-full h-2 bg-cream-warm rounded-full overflow-hidden">
-            <div id="dash-gv-bar" class="h-full bg-maroon rounded-full transition-all duration-300" style="width: 54%;"></div>
-          </div>
-          <div class="flex items-center justify-between text-xs pt-0.5">
-            <div class="flex gap-2">
-              <span class="text-emerald-700 font-semibold"><span id="dash-gv-empty">6</span> Empty</span>
-              <span class="text-stone-300">|</span>
-              <span class="text-amber-700 font-semibold"><span id="dash-gv-filled">7</span> Filled</span>
-            </div>
-            <button type="button" data-goto-prop="gv"
-              class="px-3 py-1.5 rounded-lg bg-gold text-white text-[11px] font-bold hover:bg-gold-dark transition active:scale-95">
-              View Rooms →
-            </button>
-          </div>
-        </div>
+        <div id="dash-prop-cards" class="space-y-2.5"></div>
 
-        <!-- Udaipole Card -->
-        <div class="bg-white border border-cream-border rounded-2xl p-3.5 shadow-sm space-y-2.5">
-          <div class="flex items-start justify-between">
-            <div>
-              <h3 class="text-sm font-bold text-maroon flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-gold-dark"></span>
-                Udaipole Branch
-              </h3>
-              <p class="text-[11px] text-stone-500 mt-0.5">10 Daily Guest Rooms</p>
-            </div>
-            <span id="dash-up-pct" class="text-xs font-bold text-maroon bg-maroon-soft px-2 py-0.5 rounded-full">60% Full</span>
-          </div>
-          <div class="w-full h-2 bg-cream-warm rounded-full overflow-hidden">
-            <div id="dash-up-bar" class="h-full bg-maroon rounded-full transition-all duration-300" style="width: 60%;"></div>
-          </div>
-          <div class="flex items-center justify-between text-xs pt-0.5">
-            <div class="flex gap-2">
-              <span class="text-emerald-700 font-semibold"><span id="dash-up-empty">4</span> Empty</span>
-              <span class="text-stone-300">|</span>
-              <span class="text-amber-700 font-semibold"><span id="dash-up-filled">6</span> Filled</span>
-            </div>
-            <button type="button" data-goto-prop="up"
-              class="px-3 py-1.5 rounded-lg bg-gold text-white text-[11px] font-bold hover:bg-gold-dark transition active:scale-95">
-              View Rooms →
-            </button>
-          </div>
-        </div>
-
-        <!-- Shareable Availability Message -->
-        <div class="bg-white border border-cream-border rounded-2xl p-3.5 shadow-sm space-y-2.5">
+        <div class="bg-white border border-cream-border rounded-2xl p-3.5 shadow-sm space-y-2">
           <h3 class="text-xs font-bold text-maroon uppercase tracking-wider">Share Availability</h3>
           <textarea id="share-summary-text" rows="5" readonly
-            class="w-full border border-cream-border rounded-xl p-2 text-[11px] font-mono text-stone-700 bg-cream/60 focus:outline-none resize-none"></textarea>
+            class="w-full border border-cream-border rounded-xl p-2 text-[11px] font-mono text-stone-700 bg-cream/60 resize-none"></textarea>
           <div class="grid grid-cols-2 gap-2">
-            <button id="btn-copy-summary" type="button"
-              class="py-2 rounded-xl bg-maroon text-white text-xs font-bold hover:bg-maroon-dark transition active:scale-95">
-              Copy Text
-            </button>
-            <button id="btn-whatsapp-summary" type="button"
-              class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition active:scale-95">
-              WhatsApp Share
-            </button>
+            <button type="button" onclick="window.copyShareSummary()"
+              class="py-2 rounded-xl bg-maroon text-white text-xs font-bold active:scale-95">Copy Text</button>
+            <button type="button" onclick="window.whatsappShareSummary()"
+              class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold active:scale-95">WhatsApp Share</button>
           </div>
         </div>
       </section>
     </main>
 
-    <!-- ==================== BOTTOM NAVIGATION (3 TABS) ==================== -->
-    <nav class="bg-white border-t border-cream-border px-2 py-1.5 grid grid-cols-3 gap-1 shrink-0 z-20" aria-label="Bottom Navigation">
-      <button type="button" data-nav="rooms" class="nav-btn py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-maroon bg-maroon-soft">
+    <!-- BOTTOM NAVIGATION -->
+    <nav id="bottom-nav" class="bg-white border-t border-cream-border px-2 py-1.5 grid grid-cols-3 gap-1 shrink-0 z-20">
+      <button id="nav-rooms" type="button" onclick="window.switchTab('rooms')"
+        class="py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-maroon bg-maroon-soft">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path d="M3 7v11m0-4h18m0 4V8a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z"></path>
         </svg>
         <span class="text-[10.5px] font-bold">Rooms</span>
       </button>
-
-      <button type="button" data-nav="rentals" class="nav-btn py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-stone-500 hover:text-maroon relative">
+      <button id="nav-rentals" type="button" onclick="window.switchTab('rentals')"
+        class="py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-stone-500">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"></path>
         </svg>
-        <span id="nav-rentals-lock" class="absolute top-1 right-6 w-2 h-2 rounded-full bg-gold"></span>
-        <span class="text-[10.5px] font-semibold">Rentals</span>
+        <span class="text-[10.5px] font-semibold">Rentals (12)</span>
       </button>
-
-      <button type="button" data-nav="summary" class="nav-btn py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-stone-500 hover:text-maroon">
+      <button id="nav-summary" type="button" onclick="window.switchTab('summary')"
+        class="py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-stone-500">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <rect x="3" y="3" width="7" height="7" rx="1"></rect>
           <rect x="14" y="3" width="7" height="7" rx="1"></rect>
@@ -368,140 +326,76 @@
       </button>
     </nav>
 
-    <!-- ==================== MODAL 1: 30-DAY VISUAL CALENDAR ==================== -->
-    <div id="modal-calendar" data-modal-backdrop class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-      <div class="bg-cream border border-cream-border rounded-3xl w-full max-w-[360px] p-4 shadow-2xl space-y-3 fade-in">
+    <!-- MODAL: 30-DAY VISUAL CALENDAR -->
+    <div id="modal-calendar" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+      <div class="bg-cream border border-cream-border rounded-3xl w-full max-w-[360px] p-4 shadow-2xl space-y-3">
         <div class="flex items-center justify-between">
           <div>
-            <h3 class="font-serif text-base font-bold text-maroon">Select Stay Date</h3>
-            <p class="text-[10.5px] text-stone-500">Valid range: 30 Dec 2026 – 29 Jan 2027</p>
+            <h3 class="font-serif text-base font-bold text-maroon">Select Date</h3>
+            <p class="text-[10.5px] text-stone-500">30 Dec 2026 &ndash; 29 Jan 2027</p>
           </div>
-          <button type="button" data-close-modal="modal-calendar" class="w-8 h-8 rounded-full bg-cream-warm text-maroon text-lg leading-none font-bold flex items-center justify-center">&times;</button>
+          <button type="button" onclick="window.closeModal('modal-calendar')" class="w-8 h-8 rounded-full bg-cream-warm text-maroon text-lg font-bold flex items-center justify-center">&times;</button>
         </div>
         <div id="calendar-grid-container" class="space-y-3 max-h-[60vh] overflow-y-auto phone-scroll pr-1"></div>
-        <div class="flex items-center justify-between text-[9.5px] text-stone-500 pt-1 border-t border-cream-border">
-          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-maroon inline-block"></span> Selected</span>
-          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-white border border-gold inline-block"></span> Bookable</span>
-          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-stone-200 inline-block"></span> Disabled</span>
-        </div>
-        <button type="button" data-close-modal="modal-calendar" class="w-full py-2 rounded-xl border border-cream-border bg-white text-stone-700 text-xs font-semibold">Close</button>
+        <button type="button" onclick="window.closeModal('modal-calendar')" class="w-full py-2 rounded-xl border border-cream-border bg-white text-stone-700 text-xs font-semibold">Close</button>
       </div>
     </div>
 
-    <!-- ==================== MODAL 2: ADMIN PIN ==================== -->
-    <div id="modal-pin" data-modal-backdrop class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-      <div class="bg-cream border border-cream-border rounded-3xl w-full max-w-[340px] p-5 shadow-2xl space-y-4 fade-in">
+    <!-- MODAL: ADMIN PIN -->
+    <div id="modal-pin" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+      <div class="bg-cream border border-cream-border rounded-3xl w-full max-w-[330px] p-5 shadow-2xl space-y-3">
         <div class="flex items-start justify-between">
           <div>
             <h3 class="font-serif text-lg font-bold text-maroon">Admin PIN</h3>
-            <p class="text-[11px] text-stone-600 mt-0.5">Unlock blocking, guest names &amp; rentals.</p>
+            <p class="text-[11px] text-stone-600">Enter PIN to return to Admin Mode.</p>
           </div>
-          <button type="button" data-close-modal="modal-pin" class="w-7 h-7 rounded-full bg-cream-warm text-maroon font-bold text-lg leading-none flex items-center justify-center">&times;</button>
+          <button type="button" onclick="window.closeModal('modal-pin')" class="w-7 h-7 rounded-full bg-cream-warm text-maroon font-bold text-lg flex items-center justify-center">&times;</button>
         </div>
-
-        <form id="form-pin" class="space-y-3">
-          <input id="input-pin" type="password" placeholder="Enter PIN" autocomplete="off"
-            class="w-full border border-cream-border rounded-xl px-3.5 py-2.5 text-center text-sm font-bold tracking-widest bg-white focus:outline-none focus:ring-2 focus:ring-gold" />
-          <p id="pin-error" class="hidden text-[11px] text-red-600 text-center font-semibold">Incorrect PIN. Please try again.</p>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" data-close-modal="modal-pin"
-              class="py-2.5 rounded-xl border border-cream-border bg-white text-stone-700 text-xs font-semibold">
-              Cancel
-            </button>
-            <button type="submit"
-              class="py-2.5 rounded-xl bg-maroon text-white text-xs font-bold hover:bg-maroon-dark">
-              Unlock
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- ==================== MODAL 3: LOCK / EXIT ADMIN ==================== -->
-    <div id="modal-admin-exit" data-modal-backdrop class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-      <div class="bg-cream border border-cream-border rounded-3xl w-full max-w-[330px] p-5 shadow-2xl space-y-4 fade-in text-center">
-        <h3 class="font-serif text-lg font-bold text-maroon">Admin Mode is Active</h3>
-        <p class="text-xs text-stone-600">Lock Admin mode to return to Customer View before sharing your screen.</p>
+        <input id="input-pin" type="password" placeholder="Enter PIN" autocomplete="off"
+          class="w-full border border-cream-border rounded-xl px-3 py-2.5 text-center text-sm font-bold tracking-widest bg-white" />
+        <p id="pin-error" class="hidden text-[11px] text-red-600 text-center font-semibold">Incorrect PIN. Try again.</p>
         <div class="grid grid-cols-2 gap-2">
-          <button type="button" data-close-modal="modal-admin-exit"
-            class="py-2.5 rounded-xl border border-cream-border bg-white text-stone-700 text-xs font-semibold">
-            Cancel
-          </button>
-          <button type="button" id="btn-confirm-lock-admin"
-            class="py-2.5 rounded-xl bg-maroon text-white text-xs font-bold hover:bg-maroon-dark">
-            Lock Admin
-          </button>
+          <button type="button" onclick="window.closeModal('modal-pin')" class="py-2.5 rounded-xl border border-cream-border bg-white text-stone-700 text-xs font-semibold">Cancel</button>
+          <button type="button" onclick="window.submitPin()" class="py-2.5 rounded-xl bg-maroon text-white text-xs font-bold">Unlock</button>
         </div>
       </div>
     </div>
 
-    <!-- ==================== MODAL 4: BLOCK / MANAGE ROOM (ADMIN) ==================== -->
-    <div id="modal-block" data-modal-backdrop class="hidden fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center sm:p-4">
-      <div class="bg-cream border border-cream-border rounded-t-3xl sm:rounded-3xl w-full max-w-[400px] max-h-[90vh] flex flex-col shadow-2xl fade-in">
+    <!-- MODAL: BLOCK / MANAGE ROOM (ADMIN) -->
+    <div id="modal-block" class="hidden fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center sm:p-4">
+      <div class="bg-cream border border-cream-border rounded-t-3xl sm:rounded-3xl w-full max-w-[400px] max-h-[90vh] flex flex-col shadow-2xl">
         <div class="bg-maroon text-cream px-4 py-3 rounded-t-3xl flex items-center justify-between shrink-0">
           <div>
             <h3 id="block-modal-title" class="font-serif text-base font-bold">Block Room</h3>
-            <p id="block-modal-sub" class="text-[10.5px] text-gold-light">Goverdhan Vilas</p>
+            <p id="block-modal-sub" class="text-[10.5px] text-gold-light"></p>
           </div>
-          <button type="button" data-close-modal="modal-block" class="w-7 h-7 rounded-full bg-white/15 text-white text-lg leading-none font-bold flex items-center justify-center">&times;</button>
+          <button type="button" onclick="window.closeModal('modal-block')" class="w-7 h-7 rounded-full bg-white/15 text-white text-lg font-bold flex items-center justify-center">&times;</button>
         </div>
-
-        <form id="form-block" class="phone-scroll p-4 space-y-3 text-xs">
-          <!-- House Rules & Policy Box -->
-          <div class="bg-amber-50 border border-amber-300 rounded-xl p-2.5 space-y-1 text-[10.5px] text-stone-800">
+        <div class="phone-scroll p-4 space-y-3 text-xs">
+          <div class="bg-amber-50 border border-amber-300 rounded-xl p-2.5 text-[10.5px] text-stone-800 space-y-0.5">
             <div class="font-bold text-maroon">House Rules &amp; Policy</div>
-            <div class="font-semibold text-red-700">• No Alcohol &amp; No Smoking</div>
-            <div class="font-medium text-stone-700">Check-in: <strong class="text-maroon">12:00 PM</strong> | Check-out: <strong class="text-maroon">11:00 AM</strong></div>
+            <div class="font-semibold text-red-700">No Alcohol &amp; No Smoking &bull; Check-in: 12:00 PM | Check-out: 11:00 AM</div>
           </div>
 
-          <div>
-            <label class="block font-semibold text-stone-700 mb-1" for="block-phone">Guest Phone Number (+91) *</label>
-            <input id="block-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="10 digits starting with 6-9"
-              class="w-full border border-cream-border rounded-xl px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-gold/60" />
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5">
+          <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="block font-semibold text-stone-700 mb-1" for="block-checkin">Check-in *</label>
-              <input id="block-checkin" type="date"
-                class="w-full border border-cream-border rounded-xl px-2 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-gold/60" />
+              <label for="block-checkin" class="block font-semibold text-stone-700 mb-1">Check-in</label>
+              <input id="block-checkin" type="date" min="2026-12-30" max="2027-01-29" class="w-full border border-cream-border rounded-xl px-2 py-2 bg-white" />
             </div>
             <div>
-              <label class="block font-semibold text-stone-700 mb-1" for="block-checkout">Check-out *</label>
-              <input id="block-checkout" type="date"
-                class="w-full border border-cream-border rounded-xl px-2 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-gold/60" />
+              <label for="block-checkout" class="block font-semibold text-stone-700 mb-1">Check-out</label>
+              <input id="block-checkout" type="date" min="2026-12-31" max="2027-01-30" class="w-full border border-cream-border rounded-xl px-2 py-2 bg-white" />
             </div>
           </div>
 
-          <!-- Adults & Children Steppers -->
-          <div class="grid grid-cols-2 gap-2.5">
-            <div class="bg-white border border-cream-border rounded-xl p-2 flex items-center justify-between">
-              <span class="font-semibold text-stone-700">Adults *</span>
-              <div class="flex items-center gap-1.5">
-                <button type="button" data-step="adults" data-delta="-1" class="w-6 h-6 rounded-full bg-cream-warm text-maroon font-bold flex items-center justify-center">−</button>
-                <span id="block-adults-val" class="w-4 text-center font-bold">2</span>
-                <button type="button" data-step="adults" data-delta="1" class="w-6 h-6 rounded-full bg-maroon text-white font-bold flex items-center justify-center">+</button>
-              </div>
-            </div>
-            <div class="bg-white border border-cream-border rounded-xl p-2 flex items-center justify-between">
-              <span class="font-semibold text-stone-700">Children</span>
-              <div class="flex items-center gap-1.5">
-                <button type="button" data-step="children" data-delta="-1" class="w-6 h-6 rounded-full bg-cream-warm text-maroon font-bold flex items-center justify-center">−</button>
-                <span id="block-children-val" class="w-4 text-center font-bold">0</span>
-                <button type="button" data-step="children" data-delta="1" class="w-6 h-6 rounded-full bg-maroon text-white font-bold flex items-center justify-center">+</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5">
+          <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="block font-semibold text-stone-700 mb-1" for="block-name">Guest Name</label>
-              <input id="block-name" type="text" placeholder="Optional"
-                class="w-full border border-cream-border rounded-xl px-3 py-2 bg-white focus:outline-none" />
+              <label for="block-name" class="block font-semibold text-stone-700 mb-1">Guest Name</label>
+              <input id="block-name" type="text" placeholder="Guest Name" class="w-full border border-cream-border rounded-xl px-3 py-2 bg-white" />
             </div>
             <div>
-              <label class="block font-semibold text-stone-700 mb-1" for="block-source">Source</label>
-              <select id="block-source" class="w-full border border-cream-border rounded-xl px-2.5 py-2 bg-white focus:outline-none">
+              <label for="block-source" class="block font-semibold text-stone-700 mb-1">Source</label>
+              <select id="block-source" class="w-full border border-cream-border rounded-xl px-2 py-2 bg-white">
                 <option value="Direct">Direct</option>
                 <option value="MMT">MMT</option>
                 <option value="Agoda">Agoda</option>
@@ -509,165 +403,201 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-2.5">
+          <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="block font-semibold text-emerald-700 mb-1" for="block-paid">Paid (p) ₹</label>
-              <input id="block-paid" type="number" min="0" placeholder="0"
-                class="w-full border border-cream-border rounded-xl px-3 py-2 bg-white focus:outline-none" />
+              <label for="block-paid" class="block font-semibold text-emerald-700 mb-1">Paid (p) &#8377;</label>
+              <input id="block-paid" type="number" min="0" placeholder="0" class="w-full border border-cream-border rounded-xl px-3 py-2 bg-white" />
             </div>
             <div>
-              <label class="block font-semibold text-amber-700 mb-1" for="block-due">Due (d) ₹</label>
-              <input id="block-due" type="number" min="0" placeholder="0"
-                class="w-full border border-cream-border rounded-xl px-3 py-2 bg-white focus:outline-none" />
+              <label for="block-due" class="block font-semibold text-amber-700 mb-1">Due (d) &#8377;</label>
+              <input id="block-due" type="number" min="0" placeholder="0" class="w-full border border-cream-border rounded-xl px-3 py-2 bg-white" />
             </div>
           </div>
 
           <p id="block-error" class="hidden text-[11px] text-red-600 font-semibold"></p>
 
-          <div class="pt-1 space-y-2">
-            <button type="submit"
-              class="w-full py-2.5 rounded-xl bg-maroon text-white font-bold text-xs shadow hover:bg-maroon-dark transition">
-              Save &amp; Block Room
-            </button>
-            <button type="button" id="btn-unblock-room"
-              class="hidden w-full py-2 rounded-xl border border-red-300 text-red-700 bg-red-50 font-semibold text-xs hover:bg-red-100 transition">
-              Release / Unblock Room
-            </button>
-            <button type="button" data-close-modal="modal-block"
-              class="w-full py-2 rounded-xl border border-cream-border bg-white text-stone-700 font-semibold text-xs">
-              Cancel
-            </button>
-          </div>
-        </form>
+          <button type="button" onclick="window.saveBlock()" class="w-full py-2.5 rounded-xl bg-maroon text-white font-bold text-xs shadow">Save &amp; Block Room</button>
+          <button id="btn-unblock-room" type="button" onclick="window.unblockRoom()" class="hidden w-full py-2 rounded-xl border border-red-300 text-red-700 bg-red-50 font-semibold text-xs">Unblock / Release Room</button>
+          <button type="button" onclick="window.closeModal('modal-block')" class="w-full py-2 rounded-xl border border-cream-border bg-white text-stone-700 font-semibold text-xs">Cancel</button>
+        </div>
       </div>
     </div>
 
-    <!-- ==================== MODAL 5: CUSTOMER ENQUIRY ==================== -->
-    <div id="modal-enquiry" data-modal-backdrop class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-      <div class="bg-cream border border-cream-border rounded-3xl w-full max-w-[360px] p-5 shadow-2xl space-y-3 fade-in">
+    <!-- MODAL: CUSTOMER ENQUIRY -->
+    <div id="modal-enquiry" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+      <div class="bg-cream border border-cream-border rounded-3xl w-full max-w-[360px] p-5 shadow-2xl space-y-3">
         <div class="flex items-start justify-between">
           <div>
-            <h3 id="enq-title" class="font-serif text-lg font-bold text-maroon">Room Enquiry</h3>
-            <p id="enq-sub" class="text-[11px] text-stone-500">Goverdhan Vilas</p>
+            <h3 id="enq-title" class="font-serif text-lg font-bold text-maroon">Enquire on WhatsApp</h3>
+            <p id="enq-sub" class="text-[11px] text-stone-500"></p>
           </div>
-          <button type="button" data-close-modal="modal-enquiry" class="w-7 h-7 rounded-full bg-cream-warm text-maroon font-bold text-lg leading-none flex items-center justify-center">&times;</button>
+          <button type="button" onclick="window.closeModal('modal-enquiry')" class="w-7 h-7 rounded-full bg-cream-warm text-maroon font-bold text-lg flex items-center justify-center">&times;</button>
         </div>
-
-        <!-- House Rules & Policy Box -->
-        <div class="bg-amber-50 border border-amber-300 rounded-xl p-2.5 space-y-1 text-[10.5px] text-stone-800">
+        <div class="bg-amber-50 border border-amber-300 rounded-xl p-2.5 text-[10.5px] text-stone-800">
           <div class="font-bold text-maroon">House Rules &amp; Policy</div>
-          <div class="font-semibold text-red-700">• No Alcohol &amp; No Smoking</div>
-          <div class="font-medium text-stone-700">Check-in: <strong class="text-maroon">12:00 PM</strong> | Check-out: <strong class="text-maroon">11:00 AM</strong></div>
+          <div class="font-semibold text-red-700">No Alcohol &amp; No Smoking &bull; Check-in: 12:00 PM | Check-out: 11:00 AM</div>
         </div>
-
-        <textarea id="enq-message" rows="5" readonly
-          class="w-full border border-cream-border rounded-xl p-2.5 text-xs text-stone-700 bg-white focus:outline-none resize-none"></textarea>
+        <textarea id="enq-message" rows="5" readonly class="w-full border border-cream-border rounded-xl p-2.5 text-xs text-stone-700 bg-white resize-none"></textarea>
         <div class="grid grid-cols-2 gap-2">
-          <button type="button" id="btn-enq-copy"
-            class="py-2.5 rounded-xl border border-maroon text-maroon text-xs font-bold hover:bg-maroon-soft">
-            Copy Text
-          </button>
-          <button type="button" id="btn-enq-wa"
-            class="py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">
-            WhatsApp Now
-          </button>
+          <button type="button" onclick="window.copyEnquiryText()" class="py-2.5 rounded-xl border border-maroon text-maroon text-xs font-bold">Copy Text</button>
+          <button type="button" onclick="window.openEnquiryWhatsApp()" class="py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">WhatsApp Now</button>
         </div>
-        <button type="button" data-close-modal="modal-enquiry"
-          class="w-full py-2 rounded-xl border border-cream-border bg-white text-stone-700 text-xs font-semibold">
-          Close
-        </button>
+        <button type="button" onclick="window.closeModal('modal-enquiry')" class="w-full py-2 rounded-xl border border-cream-border bg-white text-stone-700 text-xs font-semibold">Close</button>
       </div>
     </div>
 
   </div>
 
-  <!-- ==================== SINGLE SELF-CONTAINED SCRIPT ==================== -->
+  <!-- SIMPLE, ROCK-SOLID ES5 JAVASCRIPT -->
   <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      const ADMIN_PIN = 'IICE@123';
-      const STORAGE_KEY = 'ashish_guest_house_v2';
-      const MIN_DATE = '2026-12-30';
-      const MAX_DATE = '2027-01-29';
+    (function () {
+      var ADMIN_PIN = 'IICE@123';
+      var STORAGE_KEY = 'agh_v4_data';
+      var MIN_DATE = '2026-12-30';
+      var MAX_DATE = '2027-01-29';
 
-      // Generate valid 30-day range: 30 Dec 2026 to 29 Jan 2027
-      const DATES = [];
-      for (let i = 0; i <= 30; i++) {
-        const d = new Date(2026, 11, 30 + i);
-        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        const label = d.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
-        DATES.push({ iso, label });
-      }
+      var DATES = [];
+      (function initDates() {
+        var days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        var d = new Date(2026, 11, 30);
+        var end = new Date(2027, 0, 29);
+        while (d <= end) {
+          var iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+          DATES.push({
+            iso: iso,
+            label: days[d.getDay()] + ', ' + d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear()
+          });
+          d.setDate(d.getDate() + 1);
+        }
+      })();
 
-      // Exact Guest Room Master Data
-      const ROOMS = {
+      var ROOMS = {
         gv: [
-          { id: '101', prop: 'gv', propName: 'Goverdhan Vilas', area: 140, attached: true, type: 'Double Bed', ac: 'AC', mattress: true, price: 1600, img: 'gv101.jpg' },
-          { id: '102', prop: 'gv', propName: 'Goverdhan Vilas', area: 140, attached: true, type: 'Double Bed', ac: 'AC', mattress: false, price: 1600, img: 'gv102.JPG' },
-          { id: '103', prop: 'gv', propName: 'Goverdhan Vilas', area: 140, attached: true, type: 'Double Bed', ac: 'AC', mattress: false, price: 1600, img: 'gv103.JPG' },
-          { id: '201', prop: 'gv', propName: 'Goverdhan Vilas', area: 140, attached: true, type: 'Double Bed', ac: 'AC', mattress: false, price: 1800, img: 'gv201.JPG' },
-          { id: '202', prop: 'gv', propName: 'Goverdhan Vilas', area: 125, attached: true, type: 'Double Bed', ac: 'Non-AC', mattress: false, price: 1500, img: 'gv202.png' },
-          { id: '203', prop: 'gv', propName: 'Goverdhan Vilas', area: 125, attached: true, type: 'Double Bed', ac: 'AC', mattress: false, price: 1500, img: 'gv203.JPG' },
-          { id: '205', prop: 'gv', propName: 'Goverdhan Vilas', area: 157, attached: true, type: 'Double Bed', ac: 'AC', mattress: false, price: 1800, img: 'gv205.JPG' },
-          { id: '209', prop: 'gv', propName: 'Goverdhan Vilas', area: 100, attached: false, type: 'Single', ac: 'Non-AC', mattress: false, price: 1000, img: '' },
-          { id: '212', prop: 'gv', propName: 'Goverdhan Vilas', area: 125, attached: true, type: 'Double Bed', ac: 'Non-AC', mattress: false, price: 1500, img: '' },
-          { id: '301', prop: 'gv', propName: 'Goverdhan Vilas', area: 140, attached: true, type: 'Double Bed', ac: 'AC', mattress: false, price: 1500, img: '' },
-          { id: '305', prop: 'gv', propName: 'Goverdhan Vilas', area: 200, attached: true, type: 'Family', ac: 'AC', mattress: true, price: 2500, img: 'gv305.jpeg' },
-          { id: '308', prop: 'gv', propName: 'Goverdhan Vilas', area: 130, attached: true, type: 'Double Bed', ac: 'Non-AC', mattress: false, price: 1500, img: '' },
-          { id: '310', prop: 'gv', propName: 'Goverdhan Vilas', area: 100, attached: false, type: 'Single', ac: 'Non-AC', mattress: false, price: 1000, img: 'gv310.jpeg' },
+          { id: '101', prop: 'gv', propName: 'Goverdhan Vilas', area: 140, type: 'Double Bed', cap: 2, mattress: true, price: 1400, img: 'gv101.jpg' },
+          { id: '102', prop: 'gv', propName: 'Goverdhan Vilas', area: 140, type: 'Double Bed', cap: 2, mattress: true, price: 1400, img: 'gv102.JPG' },
+          { id: '103', prop: 'gv', propName: 'Goverdhan Vilas', area: 140, type: 'Double Bed', cap: 2, mattress: true, price: 1400, img: 'gv103.JPG' },
+          { id: '201', prop: 'gv', propName: 'Goverdhan Vilas', area: 140, type: 'Double Bed', cap: 2, mattress: true, price: 1500, img: 'gv201.JPG' },
+          { id: '202', prop: 'gv', propName: 'Goverdhan Vilas', area: 125, type: 'Double Bed', cap: 2, mattress: false, price: 1300, img: 'gv202.png' },
+          { id: '203', prop: 'gv', propName: 'Goverdhan Vilas', area: 125, type: 'Double Bed', cap: 2, mattress: false, price: 1300, img: 'gv203.JPG' },
+          { id: '205', prop: 'gv', propName: 'Goverdhan Vilas', area: 157, type: 'Double Bed', cap: 3, mattress: true, price: 1600, img: 'gv205.JPG' },
+          { id: '209', prop: 'gv', propName: 'Goverdhan Vilas', area: 100, type: 'Single', cap: 1, mattress: false, price: 1000, img: 'gv209.jpg' },
+          { id: '212', prop: 'gv', propName: 'Goverdhan Vilas', area: 125, type: 'Double Bed', cap: 2, mattress: false, price: 1300, img: 'gv212.jpg' },
+          { id: '301', prop: 'gv', propName: 'Goverdhan Vilas', area: 140, type: 'Double Bed', cap: 2, mattress: true, price: 1500, img: 'gv301.jpg' },
+          { id: '305', prop: 'gv', propName: 'Goverdhan Vilas', area: 180, type: 'Family', cap: 4, mattress: true, price: 2200, img: 'gv305.jpeg' },
+          { id: '308', prop: 'gv', propName: 'Goverdhan Vilas', area: 140, type: 'Double Bed', cap: 2, mattress: true, price: 1500, img: 'gv308.jpg' },
+          { id: '310', prop: 'gv', propName: 'Goverdhan Vilas', area: 110, type: 'Single', cap: 1, mattress: false, price: 1000, img: 'gv310.jpeg' }
         ],
         up: [
-          { id: '101', prop: 'up', propName: 'Udaipole', area: 125, attached: true, type: 'Double Bed', ac: 'AC', mattress: false, price: 1800, img: 'up101.JPG' },
-          { id: '103', prop: 'up', propName: 'Udaipole', area: 100, attached: true, type: 'Double Bed', ac: 'Non-AC', mattress: false, price: 1200, img: 'up103.jpeg' },
-          { id: '104', prop: 'up', propName: 'Udaipole', area: 60, attached: false, type: 'Single', ac: 'Non-AC', mattress: false, price: 1000, img: 'up104.JPG' },
-          { id: '201', prop: 'up', propName: 'Udaipole', area: 125, attached: true, type: 'Double Bed', ac: 'AC', mattress: false, price: 1800, img: 'up201.jpeg' },
-          { id: '202', prop: 'up', propName: 'Udaipole', area: 100, attached: true, type: 'Double Bed', ac: 'AC', mattress: false, price: 1500, img: '' },
-          { id: '203', prop: 'up', propName: 'Udaipole', area: 100, attached: true, type: 'Double Bed', ac: 'Non-AC', mattress: false, price: 1200, img: 'up203.jpeg' },
-          { id: '204', prop: 'up', propName: 'Udaipole', area: 85, attached: true, type: 'Double Bed', ac: 'Non-AC', mattress: false, price: 1100, img: 'up204.jpeg' },
-          { id: '205', prop: 'up', propName: 'Udaipole', area: 160, attached: true, type: 'Deluxe', ac: 'AC', mattress: true, price: 2000, img: 'up205.jpeg' },
-          { id: 'G1', prop: 'up', propName: 'Udaipole', area: 170, attached: true, type: 'Family', ac: 'AC', mattress: false, price: 2200, img: 'up_g1.jpg' },
-          { id: 'G2', prop: 'up', propName: 'Udaipole', area: 165, attached: true, type: 'Family', ac: 'AC', mattress: false, price: 2200, img: 'up_g2.jpg' },
+          { id: '101', prop: 'up', propName: 'Udaipole', area: 125, type: 'AC', cap: 2, mattress: false, price: 1800, img: 'up101.JPG' },
+          { id: '103', prop: 'up', propName: 'Udaipole', area: 100, type: 'Non-AC', cap: 2, mattress: false, price: 1200, img: 'up103.jpeg' },
+          { id: '104', prop: 'up', propName: 'Udaipole', area: 60, type: 'Non-Attach', cap: 1, mattress: false, price: 1000, img: 'up104.JPG' },
+          { id: '201', prop: 'up', propName: 'Udaipole', area: 125, type: 'AC', cap: 2, mattress: false, price: 1800, img: 'up201.jpeg' },
+          { id: '202', prop: 'up', propName: 'Udaipole', area: 100, type: 'AC', cap: 2, mattress: false, price: 1600, img: 'up202.jpg' },
+          { id: '203', prop: 'up', propName: 'Udaipole', area: 100, type: 'Non-AC', cap: 2, mattress: false, price: 1200, img: 'up203.jpeg' },
+          { id: '204', prop: 'up', propName: 'Udaipole', area: 85, type: 'Non-AC', cap: 2, mattress: false, price: 1100, img: 'up204.jpeg' },
+          { id: '205', prop: 'up', propName: 'Udaipole', area: 160, type: 'AC', cap: 3, mattress: true, price: 2000, img: 'up205.jpeg' },
+          { id: 'G1', prop: 'up', propName: 'Udaipole', area: 170, type: 'AC Family', cap: 4, mattress: false, price: 2400, img: 'up_g1.jpg' },
+          { id: 'G2', prop: 'up', propName: 'Udaipole', area: 165, type: 'AC Family', cap: 4, mattress: false, price: 2300, img: 'up_g2.jpg' }
         ]
       };
 
-      // Exact Dec 30, 2026 Initial Bookings
-      const DEFAULT_BOOKINGS = {
+      var DEFAULT_BOOKINGS = {
         '2026-12-30': {
-          'gv_102': { name: 'Ganesh', phone: '', source: 'Direct', paid: 1800, due: 1800, adults: 2, children: 0, checkin: '2026-12-30', checkout: '2026-12-31' },
-          'gv_103': { name: 'Ganesh', phone: '', source: 'Direct', paid: 1800, due: 1800, adults: 2, children: 0, checkin: '2026-12-30', checkout: '2026-12-31' },
-          'gv_201': { name: 'Hasmukh', phone: '', source: 'Direct', paid: 2000, due: 2000, adults: 2, children: 0, checkin: '2026-12-30', checkout: '2026-12-31' },
-          'gv_203': { name: 'Jainam', phone: '', source: 'Direct', paid: 3600, due: 0, adults: 2, children: 0, checkin: '2026-12-30', checkout: '2026-12-31' },
-          'gv_205': { name: 'Biswajeet', phone: '', source: 'Direct', paid: 1500, due: 1500, adults: 2, children: 0, checkin: '2026-12-30', checkout: '2026-12-31' },
-          'gv_301': { name: 'Akshay', phone: '', source: 'Direct', paid: 1500, due: 1500, adults: 2, children: 0, checkin: '2026-12-30', checkout: '2026-12-31' },
-          'gv_305': { name: 'Narendra', phone: '', source: 'MMT', paid: 0, due: 0, adults: 4, children: 0, checkin: '2026-12-30', checkout: '2026-12-31' },
-          'up_103': { name: 'Aditi', phone: '', source: 'Direct', paid: 0, due: 9000, adults: 2, children: 0, checkin: '2026-12-30', checkout: '2026-12-31' },
-          'up_104': { name: 'Kamal', phone: '', source: 'MMT', paid: 0, due: 0, adults: 1, children: 0, checkin: '2026-12-30', checkout: '2026-12-31' },
-          'up_201': { name: 'Aditi', phone: '', source: 'Direct', paid: 0, due: 0, adults: 2, children: 0, checkin: '2026-12-30', checkout: '2026-12-31' },
-          'up_203': { name: 'Aditi', phone: '', source: 'Direct', paid: 0, due: 0, adults: 2, children: 0, checkin: '2026-12-30', checkout: '2026-12-31' },
-          'up_204': { name: 'Aditi', phone: '', source: 'Direct', paid: 0, due: 0, adults: 2, children: 0, checkin: '2026-12-30', checkout: '2026-12-31' },
-          'up_205': { name: 'Aditi', phone: '', source: 'Direct', paid: 0, due: 0, adults: 3, children: 0, checkin: '2026-12-30', checkout: '2026-12-31' },
+          'gv_102': { name: 'Ganesh', source: 'Direct', paid: 1800, due: 1800 },
+          'gv_103': { name: 'Ganesh', source: 'Direct', paid: 1800, due: 1800 },
+          'gv_201': { name: 'Hasmukh', source: 'Direct', paid: 2000, due: 2000 },
+          'gv_202': { name: 'Rohan', source: 'Direct', paid: 0, due: 0 },
+          'gv_203': { name: 'Jainam', source: 'Direct', paid: 3600, due: 0 },
+          'gv_205': { name: 'Biswajeet', source: 'Direct', paid: 1500, due: 1500 },
+          'gv_301': { name: 'Akshay', source: 'Direct', paid: 1500, due: 1500 },
+          'gv_305': { name: 'Narendra', source: 'MMT', paid: 0, due: 0 },
+          'up_101': { name: 'sonu', source: 'Agoda', paid: 0, due: 0 },
+          'up_103': { name: 'Aditi', source: 'Direct', paid: 0, due: 9000 },
+          'up_104': { name: 'Kamal', source: 'MMT', paid: 0, due: 0 },
+          'up_201': { name: 'Aditi', source: 'Direct', paid: 0, due: 0 },
+          'up_203': { name: 'Aditi', source: 'Direct', paid: 0, due: 0 },
+          'up_204': { name: 'Aditi', source: 'Direct', paid: 0, due: 0 },
+          'up_205': { name: 'Aditi', source: 'Direct', paid: 0, due: 0 }
+        },
+        '2026-12-31': {
+          'gv_101': { name: 'Anirudh', source: 'Direct', paid: 1000, due: 1400 },
+          'gv_102': { name: 'Ganesh', source: 'Direct', paid: 1800, due: 1800 },
+          'gv_103': { name: 'Ganesh', source: 'Direct', paid: 1800, due: 1800 },
+          'gv_201': { name: 'Hasmukh', source: 'Direct', paid: 2000, due: 2000 },
+          'gv_202': { name: 'Rohan', source: 'MMT', paid: 0, due: 0 },
+          'gv_203': { name: 'Sandeep', source: 'Agoda', paid: 0, due: 0 },
+          'gv_205': { name: 'Biswajeet', source: 'Direct', paid: 1500, due: 1500 },
+          'gv_212': { name: 'Shivam', source: 'Direct', paid: 1000, due: 0 },
+          'gv_301': { name: 'Akshay', source: 'Direct', paid: 1500, due: 1500 },
+          'gv_305': { name: 'Narendra', source: 'MMT', paid: 0, due: 0 },
+          'up_101': { name: 'sonu', source: 'Agoda', paid: 0, due: 0 },
+          'up_103': { name: 'Shreedhar', source: 'Direct', paid: 3000, due: 0 },
+          'up_104': { name: 'Kamal', source: 'MMT', paid: 0, due: 0 },
+          'up_201': { name: 'bijena', source: 'Agoda', paid: 0, due: 0 },
+          'up_202': { name: 'Rohan', source: 'Direct', paid: 1500, due: 0 },
+          'up_203': { name: 'Shreedhar', source: 'Direct', paid: 3000, due: 0 }
+        },
+        '2027-01-01': {
+          'gv_101': { name: 'Anirudh', source: 'Direct', paid: 1000, due: 1400 },
+          'gv_203': { name: 'Sandeep', source: 'Agoda', paid: 0, due: 0 },
+          'gv_301': { name: 'Akshay', source: 'Direct', paid: 1500, due: 1500 },
+          'up_103': { name: 'Shreedhar', source: 'Direct', paid: 0, due: 3000 },
+          'up_201': { name: 'bijena', source: 'Agoda', paid: 0, due: 0 },
+          'up_202': { name: 'Rohan', source: 'Direct', paid: 0, due: 1500 },
+          'up_203': { name: 'Shreedhar', source: 'Direct', paid: 0, due: 3000 },
+          'up_G1': { name: 'Purva', source: 'Direct', paid: 1800, due: 1800 }
+        },
+        '2027-01-02': {
+          'gv_101': { name: 'Deepak', source: 'MMT', paid: 0, due: 0 },
+          'gv_102': { name: 'Deepak', source: 'MMT', paid: 0, due: 0 },
+          'gv_103': { name: 'Pranjal', source: 'MMT', paid: 0, due: 0 },
+          'up_G1': { name: 'Purva', source: 'Direct', paid: 0, due: 0 }
+        },
+        '2027-01-03': {
+          'gv_101': { name: 'Deepak', source: 'MMT', paid: 0, due: 0 },
+          'gv_102': { name: 'Deepak', source: 'MMT', paid: 0, due: 0 },
+          'up_103': { name: 'Aakash', source: 'Direct', paid: 1500, due: 1500 },
+          'up_203': { name: 'Tushar', source: 'Direct', paid: 3500, due: 3500 },
+          'up_205': { name: 'Tushar', source: 'Direct', paid: 0, due: 0 }
+        },
+        '2027-01-04': {
+          'up_203': { name: 'Tushar', source: 'Direct', paid: 0, due: 0 },
+          'up_205': { name: 'Tushar', source: 'Direct', paid: 0, due: 0 },
+          'up_G2': { name: 'Aakash', source: 'Direct', paid: 1500, due: 1500 }
+        },
+        '2027-01-05': {
+          'up_203': { name: 'Tushar', source: 'Direct', paid: 0, due: 0 },
+          'up_205': { name: 'Tushar', source: 'Direct', paid: 0, due: 0 },
+          'up_G1': { name: 'Archna ji', source: 'Direct', paid: 2000, due: 2000 }
+        },
+        '2027-01-06': {
+          'gv_310': { name: 'Ravi', source: 'MMT', paid: 0, due: 0 }
         }
       };
 
-      // Exact 12 Monthly Rentals (NO Mark Paid button)
-      const RENTALS = [
-        { id: 'gv_204', prop: 'Goverdhan Vilas', room: '204', name: 'Suresh Agrawal', rent: 10000, phone: '9908549653', status: '', img: 'gv204.JPG' },
-        { id: 'gv_206', prop: 'Goverdhan Vilas', room: '206', name: 'Abhishek Arora', rent: 3500, phone: '7976054046', status: '', img: 'gv206.JPG' },
-        { id: 'gv_207', prop: 'Goverdhan Vilas', room: '207', name: 'Vaibhav Patel', rent: 4000, phone: '7014540135', status: '', img: '' },
-        { id: 'gv_208', prop: 'Goverdhan Vilas', room: '208', name: 'Mitesh Jain', rent: 5000, phone: '7339927549', status: '', img: '' },
-        { id: 'gv_211', prop: 'Goverdhan Vilas', room: '211', name: 'Aditya Abhishek', rent: 4500, phone: '7014707593', status: '', img: '' },
-        { id: 'gv_302', prop: 'Goverdhan Vilas', room: '302', name: 'Chenaram Dangi', rent: 6000, phone: '9414249696', status: '', img: '' },
-        { id: 'gv_303', prop: 'Goverdhan Vilas', room: '303', name: 'Amit Jain', rent: 3500, phone: '9341066780', status: '', img: '' },
-        { id: 'gv_304', prop: 'Goverdhan Vilas', room: '304', name: 'Kesav Somani', rent: 4000, phone: '', status: 'Paid 14 Dec', img: 'gv304.jpeg' },
-        { id: 'gv_306', prop: 'Goverdhan Vilas', room: '306', name: 'Gokul', rent: 4000, phone: '9303272171', status: '', img: '' },
-        { id: 'gv_307', prop: 'Goverdhan Vilas', room: '307', name: 'Narayan Ji', rent: 4000, phone: '9928612119', status: 'Paid 14 Dec', img: '' },
-        { id: 'gv_309', prop: 'Goverdhan Vilas', room: '309', name: 'Nikhil Bansal', rent: 4000, phone: '', status: 'Paid 6 Dec', img: 'gv309.jpeg' },
-        { id: 'up_102', prop: 'Udaipole', room: '102', name: 'Saket', rent: 6500, phone: '', status: 'Monthly Rental', img: 'up102.JPG' },
+      var RENTALS = [
+        { id: 'gv_204', prop: 'Goverdhan Vilas', room: '204', name: 'Suresh Agrawal', rent: 10000, phone: '9908549653', img: 'gv204.JPG' },
+        { id: 'gv_206', prop: 'Goverdhan Vilas', room: '206', name: 'Abhishek Arora', rent: 3500, phone: '7976054046', img: 'gv206.JPG' },
+        { id: 'gv_207', prop: 'Goverdhan Vilas', room: '207', name: 'Vaibhav Patel', rent: 4000, phone: '7014540135', img: '' },
+        { id: 'gv_208', prop: 'Goverdhan Vilas', room: '208', name: 'Mitesh Jain', rent: 5000, phone: '7339927549', img: '' },
+        { id: 'gv_211', prop: 'Goverdhan Vilas', room: '211', name: 'Aditya Abhishek', rent: 4500, phone: '7014707593', img: '' },
+        { id: 'gv_302', prop: 'Goverdhan Vilas', room: '302', name: 'Chenaram Dangi', rent: 6000, phone: '9414249696', img: '' },
+        { id: 'gv_303', prop: 'Goverdhan Vilas', room: '303', name: 'Amit Jain', rent: 3500, phone: '9341066780', img: '' },
+        { id: 'gv_304', prop: 'Goverdhan Vilas', room: '304', name: 'Kesav Somani', rent: 4000, phone: '', img: 'gv304.jpeg' },
+        { id: 'gv_306', prop: 'Goverdhan Vilas', room: '306', name: 'Gokul', rent: 4000, phone: '9303272171', img: '' },
+        { id: 'gv_307', prop: 'Goverdhan Vilas', room: '307', name: 'Narayan Ji', rent: 4000, phone: '9928612119', img: '' },
+        { id: 'gv_309', prop: 'Goverdhan Vilas', room: '309', name: 'Nikhil Bansal', rent: 4000, phone: '', img: 'gv309.jpeg' },
+        { id: 'up_102', prop: 'Udaipole', room: '102', name: 'Saket', rent: 6500, phone: '', img: 'up102.JPG' }
       ];
 
       function loadBookings() {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) return JSON.parse(raw);
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') return parsed;
+          }
         } catch (e) {}
         return JSON.parse(JSON.stringify(DEFAULT_BOOKINGS));
       }
@@ -678,41 +608,71 @@
         } catch (e) {}
       }
 
-      const state = {
+      var state = {
         bookings: loadBookings(),
-        isAdmin: false,
+        isAdmin: true,
         currentDate: MIN_DATE,
         activeTab: 'rooms',
         activeProp: 'gv',
         activeFilter: 'all',
-        editingRoom: null,
-        blockAdults: 2,
-        blockChildren: 0,
-        pendingAction: null,
+        finderAdults: 2,
+        finderChildren10: 0,
+        finderOpen: true,
+        editingRoom: null
       };
 
-      const el = (id) => document.getElementById(id);
-
-      let toastTimer = null;
-      function showToast(msg, type = 'success') {
-        const box = el('toast');
-        const wrap = el('toast-container');
-        el('toast-text').textContent = msg;
-        if (type === 'error') {
-          box.className = 'rounded-xl px-3 py-2 text-xs font-semibold flex items-center gap-2 shadow-sm border bg-red-50 border-red-200 text-red-800';
-        } else if (type === 'info') {
-          box.className = 'rounded-xl px-3 py-2 text-xs font-semibold flex items-center gap-2 shadow-sm border bg-gold-soft border-gold/60 text-maroon';
-        } else {
-          box.className = 'rounded-xl px-3 py-2 text-xs font-semibold flex items-center gap-2 shadow-sm border bg-emerald-50 border-emerald-200 text-emerald-800';
-        }
-        wrap.classList.remove('hidden');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => wrap.classList.add('hidden'), 3200);
+      function el(id) {
+        return document.getElementById(id);
       }
 
-      function copyText(str) {
-        const ta = document.createElement('textarea');
-        ta.value = str;
+      function getDateLabel(iso) {
+        for (var i = 0; i < DATES.length; i++) {
+          if (DATES[i].iso === iso) return DATES[i].label;
+        }
+        return iso;
+      }
+
+      function getBooking(prop, roomId, dateIso) {
+        var d = dateIso || state.currentDate;
+        var map = state.bookings[d];
+        if (!map) return null;
+        return map[prop + '_' + roomId] || null;
+      }
+
+      function getStats(prop) {
+        var list = ROOMS[prop];
+        var filled = 0;
+        for (var i = 0; i < list.length; i++) {
+          if (getBooking(prop, list[i].id)) filled++;
+        }
+        return {
+          total: list.length,
+          filled: filled,
+          empty: list.length - filled,
+          pct: Math.round((filled / list.length) * 100)
+        };
+      }
+
+      var toastTimer = null;
+      function showToast(msg, type) {
+        var wrap = el('toast-wrap');
+        var box = el('toast-box');
+        el('toast-text').textContent = msg;
+        if (type === 'error') {
+          box.className = 'rounded-xl px-3 py-2 text-xs font-semibold flex items-center justify-between gap-2 border bg-red-50 border-red-200 text-red-800';
+        } else if (type === 'info') {
+          box.className = 'rounded-xl px-3 py-2 text-xs font-semibold flex items-center justify-between gap-2 border bg-gold-soft border-gold/60 text-maroon';
+        } else {
+          box.className = 'rounded-xl px-3 py-2 text-xs font-semibold flex items-center justify-between gap-2 border bg-emerald-50 border-emerald-200 text-emerald-800';
+        }
+        wrap.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { wrap.classList.add('hidden'); }, 3000);
+      }
+
+      function copyToClipboard(text) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
         ta.style.position = 'fixed';
         ta.style.opacity = '0';
         document.body.appendChild(ta);
@@ -721,563 +681,525 @@
           document.execCommand('copy');
           showToast('Copied to clipboard!', 'success');
         } catch (e) {
-          showToast('Could not copy text.', 'error');
+          showToast('Copy failed.', 'error');
         }
         document.body.removeChild(ta);
       }
 
-      function openModal(id) { el(id).classList.remove('hidden'); }
-      function closeModal(id) { el(id).classList.add('hidden'); }
-
-      function getDateLabel(iso) {
-        const f = DATES.find(d => d.iso === iso);
-        return f ? f.label : iso;
-      }
-
-      function getBooking(prop, roomId, dateIso = state.currentDate) {
-        const dayMap = state.bookings[dateIso] || {};
-        return dayMap[`${prop}_${roomId}`] || null;
-      }
-
-      function getStats(prop) {
-        const list = ROOMS[prop];
-        let filled = 0;
-        list.forEach(r => { if (getBooking(prop, r.id)) filled++; });
-        const total = list.length;
-        const empty = total - filled;
-        return { total, filled, empty, pct: Math.round((filled / total) * 100) };
-      }
-
-      function photoMarkup(file, label, hClass = 'h-20') {
-        const fallback = `
-          <div class="fallback-box ${file ? 'hidden' : ''} absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-cream-warm to-gold-soft px-1 text-center">
-            <svg class="w-4 h-4 text-maroon/45 mb-0.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-              <path d="M3 7v11m0-4h18m0 4V8a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z"></path>
-            </svg>
-            <span class="text-[8.5px] font-bold text-maroon/65 uppercase tracking-wide truncate max-w-full">${label}</span>
-          </div>`;
+      function photoHtml(file, label, hClass) {
+        var fb = '<div class="' + (file ? 'hidden ' : '') + 'absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-cream-warm to-gold-soft text-center px-1">' +
+          '<svg class="w-4 h-4 text-maroon/45 mb-0.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">' +
+          '<path d="M3 7v11m0-4h18m0 4V8a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z"></path></svg>' +
+          '<span class="text-[8.5px] font-bold text-maroon/65 uppercase truncate max-w-full">' + label + '</span></div>';
         if (!file) {
-          return `<div class="${hClass} relative border-b border-cream-border/70">${fallback}</div>`;
+          return '<div class="' + hClass + ' relative border-b border-cream-border">' + fb + '</div>';
         }
-        return `
-          <div class="${hClass} relative border-b border-cream-border/70 bg-cream-warm overflow-hidden">
-            <img src="${file}" alt="${label}" loading="lazy" class="w-full h-full object-cover"
-              onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');" />
-            ${fallback}
-          </div>`;
+        return '<div class="' + hClass + ' relative border-b border-cream-border bg-cream-warm overflow-hidden">' +
+          '<img src="' + file + '" alt="' + label + '" loading="lazy" class="w-full h-full object-cover" ' +
+          'onerror="this.style.display=\'none\'; if(this.nextElementSibling) this.nextElementSibling.classList.remove(\'hidden\');" />' +
+          fb + '</div>';
       }
 
-      function renderCalendar() {
-        const months = [
-          { year: 2026, month: 11, title: 'December 2026', days: 31 },
-          { year: 2027, month: 0, title: 'January 2027', days: 31 },
-        ];
-        const hdr = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-        el('calendar-grid-container').innerHTML = months.map(m => {
-          const first = new Date(m.year, m.month, 1).getDay();
-          let cells = '';
-          for (let b = 0; b < first; b++) cells += `<div></div>`;
-          for (let d = 1; d <= m.days; d++) {
-            const iso = `${m.year}-${String(m.month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-            const valid = iso >= MIN_DATE && iso <= MAX_DATE;
-            const sel = iso === state.currentDate;
-            let cls = 'h-8 rounded-lg text-[11px] font-semibold flex items-center justify-center transition ';
-            if (sel) cls += 'bg-maroon text-white font-bold shadow';
-            else if (valid) cls += 'bg-white border border-cream-border text-stone-800 hover:border-gold hover:bg-gold-soft';
-            else cls += 'bg-stone-100 text-stone-300 cursor-not-allowed';
-            cells += `<button type="button" ${valid ? `data-cal-date="${iso}"` : 'disabled'} class="${cls}">${d}</button>`;
-          }
-          return `
-            <div class="bg-white border border-cream-border rounded-2xl p-2.5">
-              <div class="text-xs font-bold text-maroon text-center mb-2">${m.title}</div>
-              <div class="grid grid-cols-7 gap-1 text-center text-[9.5px] font-bold text-stone-400 mb-1">${hdr.map(h => `<span>${h}</span>`).join('')}</div>
-              <div class="grid grid-cols-7 gap-1">${cells}</div>
-            </div>`;
-        }).join('');
+      function getRangeDates(startIso, endIso) {
+        var out = [];
+        var s = new Date(startIso + 'T00:00:00');
+        var e = new Date(endIso + 'T00:00:00');
+        if (startIso === endIso) return [startIso];
+        var cur = new Date(s.getTime());
+        while (cur < e) {
+          out.push(cur.getFullYear() + '-' + String(cur.getMonth() + 1).padStart(2, '0') + '-' + String(cur.getDate()).padStart(2, '0'));
+          cur.setDate(cur.getDate() + 1);
+        }
+        return out;
       }
 
       function renderChrome() {
         el('header-date-label').textContent = getDateLabel(state.currentDate);
-        const btn = el('btn-admin-toggle');
-        const lbl = el('admin-toggle-label');
+        var btn = el('btn-mode-toggle');
         if (state.isAdmin) {
           el('header-subtitle').textContent = 'Admin Mode • Unlocked';
-          btn.className = 'shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-bold border transition active:scale-95 bg-emerald-600 border-emerald-300 text-white';
-          lbl.textContent = 'Admin ON';
-          el('nav-rentals-lock').classList.add('hidden');
-          el('rooms-admin-badge').classList.remove('hidden');
-          el('dash-mode-badge').textContent = 'Admin Mode';
-          el('dash-mode-badge').className = 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700';
+          btn.className = 'shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[10.5px] font-bold border transition active:scale-95 bg-emerald-600 border-emerald-300 text-white';
+          el('mode-toggle-label').textContent = 'Admin Mode';
+          el('finder-card').classList.toggle('hidden', state.activeTab === 'rentals');
+          el('nav-rentals').classList.remove('hidden');
+          el('bottom-nav').className = 'bg-white border-t border-cream-border px-2 py-1.5 grid grid-cols-3 gap-1 shrink-0 z-20';
+          el('rooms-mode-badge').textContent = 'ADMIN';
+          el('rooms-mode-badge').className = 'font-bold text-emerald-700';
         } else {
           el('header-subtitle').textContent = 'Live Availability • Customer View';
-          btn.className = 'shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-semibold border transition active:scale-95 bg-maroon-dark/80 border-gold/60 text-gold-light hover:bg-maroon-dark';
-          lbl.textContent = 'Admin';
-          el('nav-rentals-lock').classList.remove('hidden');
-          el('rooms-admin-badge').classList.add('hidden');
-          el('dash-mode-badge').textContent = 'Customer View';
-          el('dash-mode-badge').className = 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cream-warm border border-cream-border text-stone-600';
+          btn.className = 'shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[10.5px] font-bold border transition active:scale-95 bg-maroon-dark border-gold text-gold-light';
+          el('mode-toggle-label').textContent = 'Customer View';
+          el('finder-card').classList.add('hidden');
+          el('nav-rentals').classList.add('hidden');
+          el('bottom-nav').className = 'bg-white border-t border-cream-border px-2 py-1.5 grid grid-cols-2 gap-1 shrink-0 z-20';
+          el('rooms-mode-badge').textContent = 'CUSTOMER';
+          el('rooms-mode-badge').className = 'font-bold text-maroon';
+          if (state.activeTab === 'rentals') {
+            state.activeTab = 'rooms';
+          }
         }
       }
 
       function renderRooms() {
-        const prop = state.activeProp;
-        const stats = getStats(prop);
+        var prop = state.activeProp;
+        var st = getStats(prop);
 
         el('prop-tab-gv').className = prop === 'gv'
-          ? 'py-2 px-2 rounded-lg text-[10.5px] font-bold transition bg-maroon text-white shadow-sm leading-tight'
-          : 'py-2 px-2 rounded-lg text-[10.5px] font-semibold transition text-maroon hover:bg-white/60 leading-tight';
+          ? 'py-2 px-2 rounded-lg text-[11px] font-bold bg-maroon text-white shadow-sm'
+          : 'py-2 px-2 rounded-lg text-[11px] font-semibold text-maroon hover:bg-white/60';
         el('prop-tab-up').className = prop === 'up'
-          ? 'py-2 px-2 rounded-lg text-[10.5px] font-bold transition bg-maroon text-white shadow-sm leading-tight'
-          : 'py-2 px-2 rounded-lg text-[10.5px] font-semibold transition text-maroon hover:bg-white/60 leading-tight';
+          ? 'py-2 px-2 rounded-lg text-[11px] font-bold bg-maroon text-white shadow-sm'
+          : 'py-2 px-2 rounded-lg text-[11px] font-semibold text-maroon hover:bg-white/60';
 
-        el('rooms-kpi-text').innerHTML = `<span class="text-emerald-700 font-bold">${stats.empty} Empty</span> • <span class="text-amber-700 font-bold">${stats.filled} Filled</span>`;
-        el('rooms-hidden-note').textContent = prop === 'gv'
-          ? '11 monthly rentals are kept in the Rentals tab.'
-          : '1 monthly rental (102 - Saket) is in the Rentals tab.';
+        el('rooms-kpi-text').innerHTML = 'Total ' + st.total + ' &bull; <span class="text-amber-700 font-bold">' + st.filled + ' Filled</span> &bull; <span class="text-emerald-700 font-bold">' + st.empty + ' Empty</span>';
 
-        document.querySelectorAll('.filter-pill').forEach(b => {
-          const active = b.dataset.filter === state.activeFilter;
-          b.className = active
-            ? 'filter-pill px-2 py-1 rounded-full text-[10px] font-bold bg-maroon text-white'
-            : 'filter-pill px-2 py-1 rounded-full text-[10px] font-semibold bg-cream border border-cream-border text-stone-700';
-        });
-
-        const list = ROOMS[prop].filter(r => {
-          const booked = !!getBooking(prop, r.id);
-          if (state.activeFilter === 'available') return !booked;
-          if (state.activeFilter === 'filled') return booked;
-          return true;
-        });
-
-        const grid = el('rooms-grid');
-        if (!list.length) {
-          grid.innerHTML = `<div class="col-span-2 bg-white border border-cream-border rounded-2xl p-6 text-center text-xs text-stone-500">No rooms match this filter.</div>`;
-          return;
+        var flts = ['all', 'available', 'filled'];
+        for (var f = 0; f < flts.length; f++) {
+          var b = el('flt-' + flts[f]);
+          if (flts[f] === state.activeFilter) {
+            b.className = 'px-2 py-1 rounded-full text-[9.5px] font-bold bg-maroon text-white';
+          } else {
+            b.className = 'px-2 py-1 rounded-full text-[9.5px] font-semibold bg-cream border border-cream-border text-stone-700';
+          }
         }
 
-        grid.innerHTML = list.map(r => {
-          const b = getBooking(prop, r.id);
-          const pill = b
-            ? `<span class="text-[8.5px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">FILLED</span>`
-            : `<span class="text-[8.5px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">AVAILABLE</span>`;
+        var list = ROOMS[prop];
+        var html = '';
+        var shown = 0;
+        for (var i = 0; i < list.length; i++) {
+          var r = list[i];
+          var bk = getBooking(prop, r.id);
+          if (state.activeFilter === 'available' && bk) continue;
+          if (state.activeFilter === 'filled' && !bk) continue;
+          shown++;
 
-          let adminDetails = '';
-          if (state.isAdmin && b) {
-            const srcBadge = b.source === 'MMT' ? 'bg-blue-100 text-blue-800' : b.source === 'Agoda' ? 'bg-purple-100 text-purple-800' : 'bg-stone-100 text-stone-700';
-            adminDetails = `
-              <div class="mt-1.5 pt-1.5 border-t border-cream-border/80 space-y-1 text-[9.5px]">
-                <div class="flex items-center justify-between gap-1">
-                  <span class="font-bold text-stone-800 truncate">${b.name || 'Guest'}</span>
-                  <span class="font-bold px-1.5 rounded ${srcBadge}">${b.source}</span>
-                </div>
-                <div class="flex flex-wrap gap-1">
-                  ${b.paid > 0 ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200">₹${b.paid.toLocaleString('en-IN')} Paid</span>` : ''}
-                  ${b.due > 0 ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 font-semibold border border-amber-200">₹${b.due.toLocaleString('en-IN')} Due</span>` : ''}
-                </div>
-              </div>`;
+          var statusBadge = bk
+            ? '<span class="text-[8px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">FILLED</span>'
+            : '<span class="text-[8px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">FREE</span>';
+
+          var adminDetails = '';
+          if (state.isAdmin && bk) {
+            var pay = '';
+            if (bk.paid > 0) pay += '<span class="text-emerald-700 font-bold">&#8377;' + bk.paid + 'p</span> ';
+            if (bk.due > 0) pay += '<span class="text-red-700 font-bold">&#8377;' + bk.due + 'd</span>';
+            adminDetails = '<div class="mt-1 bg-cream rounded-lg px-1.5 py-1 text-[9px] leading-tight border border-cream-border">' +
+              '<div class="font-bold text-stone-800 truncate">' + (bk.name || 'Guest') + (bk.source && bk.source !== 'Direct' ? ' (' + bk.source + ')' : '') + '</div>' +
+              (pay ? '<div class="mt-0.5">' + pay + '</div>' : '') +
+              '</div>';
           }
 
-          let actionHtml = '';
-          if (!b) {
-            actionHtml = state.isAdmin
-              ? `<button type="button" data-room-action="block" data-prop="${r.prop}" data-room="${r.id}" class="w-full py-1.5 rounded-lg bg-maroon text-white text-[10px] font-bold hover:bg-maroon-dark transition active:scale-95">Block Room</button>`
-              : `<button type="button" data-room-action="enquire" data-prop="${r.prop}" data-room="${r.id}" class="w-full py-1.5 rounded-lg bg-gold text-white text-[10px] font-bold hover:bg-gold-dark transition active:scale-95">Enquire / Book</button>`;
+          var actionBtn = '';
+          if (state.isAdmin) {
+            actionBtn = '<button type="button" onclick="window.openBlockModal(\'' + prop + '\',\'' + r.id + '\')" ' +
+              'class="w-full py-1.5 rounded-lg ' + (bk ? 'bg-cream-warm text-maroon border border-maroon/30' : 'bg-maroon text-white') + ' text-[9.5px] font-bold active:scale-95">' +
+              (bk ? 'Manage / Unblock' : 'Block Room') + '</button>';
           } else {
-            actionHtml = state.isAdmin
-              ? `<button type="button" data-room-action="block" data-prop="${r.prop}" data-room="${r.id}" class="w-full py-1.5 rounded-lg bg-maroon-soft border border-maroon/30 text-maroon text-[10px] font-bold hover:bg-maroon/10 transition active:scale-95">Manage / Unblock</button>`
-              : `<div class="w-full py-1.5 rounded-lg bg-stone-100 text-stone-400 text-[10px] font-bold text-center border border-stone-200">Occupied</div>`;
+            actionBtn = bk
+              ? '<div class="w-full py-1.5 rounded-lg bg-stone-100 text-stone-400 text-[9.5px] font-semibold text-center">Booked</div>'
+              : '<button type="button" onclick="window.openEnquiryModal(\'' + prop + '\',\'' + r.id + '\')" ' +
+                'class="w-full py-1.5 rounded-lg bg-emerald-600 text-white text-[9.5px] font-bold active:scale-95">Enquire on WhatsApp</button>';
           }
 
-          return `
-            <article class="bg-white border border-cream-border rounded-2xl overflow-hidden shadow-sm flex flex-col">
-              ${photoMarkup(r.img, r.type, 'h-20')}
-              <div class="p-2 flex flex-col flex-1">
-                <div class="flex items-center justify-between gap-1">
-                  <span class="text-xs font-bold text-maroon">Room ${r.id}</span>
-                  ${pill}
-                </div>
-                <div class="text-[10.5px] font-bold text-stone-800 mt-0.5">₹${r.price.toLocaleString('en-IN')}<span class="text-[9px] font-normal text-stone-500">/night</span></div>
-                <div class="flex flex-wrap gap-1 mt-1.5 text-[8.5px] font-semibold">
-                  <span class="px-1.5 py-0.5 rounded bg-cream border border-cream-border text-stone-700">${r.area} sq ft</span>
-                  <span class="px-1.5 py-0.5 rounded bg-cream border border-cream-border text-stone-700">${r.attached ? 'Attached' : 'Non-Attach'}</span>
-                  <span class="px-1.5 py-0.5 rounded bg-cream border border-cream-border text-stone-700">${r.ac}</span>
-                  <span class="px-1.5 py-0.5 rounded ${r.mattress ? 'bg-gold-soft text-maroon border border-gold/50' : 'bg-cream text-stone-500 border border-cream-border'}">Extra Mattress: ${r.mattress ? 'Yes' : 'No'}</span>
-                </div>
-                ${adminDetails}
-                <div class="mt-auto pt-2">${actionHtml}</div>
-              </div>
-            </article>`;
-        }).join('');
+          html += '<article class="bg-white border border-cream-border rounded-2xl overflow-hidden shadow-sm flex flex-col">' +
+            photoHtml(r.img, 'Room ' + r.id, 'h-20') +
+            '<div class="p-2 flex flex-col flex-1">' +
+              '<div class="flex items-center justify-between gap-1">' +
+                '<span class="text-xs font-bold text-maroon">Room ' + r.id + '</span>' + statusBadge +
+              '</div>' +
+              '<div class="text-[10.5px] font-bold text-stone-800 mt-0.5">&#8377;' + r.price + '<span class="text-[8.5px] font-normal text-stone-500">/nt &bull; Cap ' + r.cap + '</span></div>' +
+              '<div class="flex flex-wrap gap-1 mt-1 text-[8px] font-semibold">' +
+                '<span class="px-1 py-0.5 rounded bg-cream border border-cream-border text-stone-700">' + r.area + ' sq ft</span>' +
+                '<span class="px-1 py-0.5 rounded bg-cream border border-cream-border text-stone-700">' + r.type + '</span>' +
+                (r.mattress ? '<span class="px-1 py-0.5 rounded bg-gold-soft border border-gold/40 text-maroon">Mattress</span>' : '') +
+              '</div>' +
+              adminDetails +
+              '<div class="mt-auto pt-1.5">' + actionBtn + '</div>' +
+            '</div></article>';
+        }
+        el('rooms-grid').innerHTML = shown ? html : '<div class="col-span-2 bg-white border border-cream-border rounded-xl p-4 text-center text-xs text-stone-500">No rooms match this filter.</div>';
       }
 
       function renderRentals() {
-        if (!state.isAdmin) {
-          el('rentals-locked').classList.remove('hidden');
-          el('rentals-unlocked').classList.add('hidden');
-          return;
+        var total = 0;
+        var gv = [];
+        var up = [];
+        for (var i = 0; i < RENTALS.length; i++) {
+          total += RENTALS[i].rent;
+          if (RENTALS[i].prop === 'Goverdhan Vilas') gv.push(RENTALS[i]);
+          else up.push(RENTALS[i]);
         }
-        el('rentals-locked').classList.add('hidden');
-        el('rentals-unlocked').classList.remove('hidden');
+        el('rentals-total-sum').textContent = '₹' + total.toLocaleString('en-IN');
 
-        const sum = RENTALS.reduce((s, r) => s + r.rent, 0);
-        el('rentals-total-sum').textContent = `₹${sum.toLocaleString('en-IN')}`;
+        function card(r) {
+          var waBtn = r.phone
+            ? '<button type="button" onclick="window.sendRentalWa(\'' + r.id + '\')" class="w-full py-1.5 rounded-lg bg-emerald-50 border border-emerald-600 text-emerald-700 text-[9.5px] font-bold active:scale-95">WhatsApp Remind</button>'
+            : '<div class="w-full py-1.5 rounded-lg bg-stone-100 border border-stone-200 text-stone-400 text-[9.5px] font-semibold text-center">No Mobile</div>';
+          return '<article class="bg-white border border-cream-border rounded-2xl overflow-hidden shadow-sm flex flex-col">' +
+            photoHtml(r.img, 'Room ' + r.room, 'h-20') +
+            '<div class="p-2 flex flex-col flex-1 space-y-0.5">' +
+              '<div class="text-xs font-bold text-maroon">Room ' + r.room + '</div>' +
+              '<div class="text-[11px] font-bold text-stone-800 truncate">' + r.name + '</div>' +
+              '<div class="text-[10.5px] font-bold text-maroon">&#8377;' + r.rent.toLocaleString('en-IN') + '<span class="text-[9px] font-normal text-stone-500">/mo</span></div>' +
+              '<div class="text-[9px] text-stone-500 truncate">' + (r.phone || 'Mobile empty') + '</div>' +
+              '<div class="mt-auto pt-1.5">' + waBtn + '</div>' +
+            '</div></article>';
+        }
 
-        const gv = RENTALS.filter(r => r.prop === 'Goverdhan Vilas');
-        const up = RENTALS.filter(r => r.prop === 'Udaipole');
-
-        const card = (r) => `
-          <article class="bg-white border border-cream-border rounded-2xl overflow-hidden shadow-sm flex flex-col">
-            ${photoMarkup(r.img, 'Room ' + r.room, 'h-20')}
-            <div class="p-2 flex flex-col flex-1 space-y-1">
-              <div class="flex items-center justify-between gap-1">
-                <span class="text-xs font-bold text-maroon">Room ${r.room}</span>
-                ${r.status ? `<span class="text-[8px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">${r.status}</span>` : ''}
-              </div>
-              <div class="text-[11px] font-bold text-stone-800 leading-tight truncate">${r.name}</div>
-              <div class="text-[10.5px] font-bold text-maroon">₹${r.rent.toLocaleString('en-IN')}<span class="text-[9px] font-normal text-stone-500">/mo</span></div>
-              <div class="text-[9.5px] text-stone-500 truncate">${r.phone || 'Mobile empty'}</div>
-              <div class="mt-auto pt-1.5">
-                ${r.phone
-                  ? `<button type="button" data-rental-wa="${r.id}" class="w-full py-1.5 rounded-lg bg-emerald-50 border border-emerald-600 text-emerald-700 text-[9.5px] font-bold hover:bg-emerald-100 active:scale-95 transition">WhatsApp Remind</button>`
-                  : `<div class="w-full py-1.5 rounded-lg bg-stone-100 border border-stone-200 text-stone-400 text-[9.5px] font-semibold text-center">No Mobile</div>`}
-              </div>
-            </div>
-          </article>`;
-
-        el('rentals-list').innerHTML = `
-          <div class="space-y-2">
-            <h3 class="text-[11px] font-bold text-maroon uppercase tracking-wider px-0.5">Goverdhan Vilas — 11 Monthly Rentals</h3>
-            <div class="room-grid-2">${gv.map(card).join('')}</div>
-          </div>
-          <div class="space-y-2 pt-1">
-            <h3 class="text-[11px] font-bold text-maroon uppercase tracking-wider px-0.5">Udaipole Branch — 1 Monthly Rental</h3>
-            <div class="room-grid-2">${up.map(card).join('')}</div>
-          </div>`;
+        el('rentals-list').innerHTML =
+          '<div class="space-y-2"><h3 class="text-[11px] font-bold text-maroon uppercase tracking-wider">Goverdhan Vilas (11 Monthly Rentals)</h3><div class="room-grid-2">' + gv.map(card).join('') + '</div></div>' +
+          '<div class="space-y-2 pt-1"><h3 class="text-[11px] font-bold text-maroon uppercase tracking-wider">Udaipole (1 Monthly Rental)</h3><div class="room-grid-2">' + up.map(card).join('') + '</div></div>';
       }
 
       function renderSummary() {
-        const gv = getStats('gv');
-        const up = getStats('up');
+        var gv = getStats('gv');
+        var up = getStats('up');
         el('dash-date-label').textContent = getDateLabel(state.currentDate);
         el('kpi-total').textContent = gv.total + up.total;
         el('kpi-empty').textContent = gv.empty + up.empty;
         el('kpi-filled').textContent = gv.filled + up.filled;
-        el('dash-gv-pct').textContent = `${gv.pct}% Full`;
-        el('dash-gv-bar').style.width = `${gv.pct}%`;
-        el('dash-gv-empty').textContent = gv.empty;
-        el('dash-gv-filled').textContent = gv.filled;
-        el('dash-up-pct').textContent = `${up.pct}% Full`;
-        el('dash-up-bar').style.width = `${up.pct}%`;
-        el('dash-up-empty').textContent = up.empty;
-        el('dash-up-filled').textContent = up.filled;
 
-        const gvFree = ROOMS.gv.filter(r => !getBooking('gv', r.id)).map(r => r.id).join(', ') || 'None';
-        const upFree = ROOMS.up.filter(r => !getBooking('up', r.id)).map(r => r.id).join(', ') || 'None';
+        el('dash-prop-cards').innerHTML =
+          propCard('gv', 'Goverdhan Vilas', gv) + propCard('up', 'Udaipole Branch', up);
+
+        function propCard(code, title, st) {
+          return '<div class="bg-white border border-cream-border rounded-2xl p-3.5 shadow-sm space-y-2">' +
+            '<div class="flex items-center justify-between"><h3 class="text-sm font-bold text-maroon">' + title + '</h3>' +
+            '<span class="text-xs font-bold text-maroon bg-maroon-soft px-2 py-0.5 rounded-full">' + st.pct + '% Full</span></div>' +
+            '<div class="w-full h-2 bg-cream-warm rounded-full overflow-hidden"><div class="h-full bg-maroon rounded-full" style="width:' + st.pct + '%"></div></div>' +
+            '<div class="flex items-center justify-between text-xs">' +
+            '<span><strong class="text-emerald-700">' + st.empty + ' Empty</strong> &bull; <strong class="text-amber-700">' + st.filled + ' Filled</strong></span>' +
+            '<button type="button" onclick="window.gotoProp(\'' + code + '\')" class="px-3 py-1 rounded-lg bg-gold text-white text-[11px] font-bold">View Rooms &rarr;</button>' +
+            '</div></div>';
+        }
+
+        var gvFree = [];
+        for (var i = 0; i < ROOMS.gv.length; i++) if (!getBooking('gv', ROOMS.gv[i].id)) gvFree.push(ROOMS.gv[i].id);
+        var upFree = [];
+        for (var j = 0; j < ROOMS.up.length; j++) if (!getBooking('up', ROOMS.up[j].id)) upFree.push(ROOMS.up[j].id);
         el('share-summary-text').value =
-          `Ashish Guest House, Udaipur\nAvailability for ${getDateLabel(state.currentDate)}\n\n` +
-          `Goverdhan Vilas (${gv.empty}/${gv.total} Available): ${gvFree}\n` +
-          `Udaipole Branch (${up.empty}/${up.total} Available): ${upFree}\n\n` +
-          `Check-in: 12:00 PM | Check-out: 11:00 AM\nNo Alcohol & No Smoking.`;
+          'Ashish Guest House, Udaipur\nAvailability for ' + getDateLabel(state.currentDate) + '\n\n' +
+          'Goverdhan Vilas (' + gvFree.length + '/' + gv.total + ' Free): ' + (gvFree.join(', ') || 'None') + '\n' +
+          'Udaipole (' + upFree.length + '/' + up.total + ' Free): ' + (upFree.join(', ') || 'None') + '\n\n' +
+          'Check-in: 12:00 PM | Check-out: 11:00 AM\nNo Alcohol & No Smoking.';
       }
 
       function renderAll() {
         renderChrome();
+        el('view-rooms').classList.toggle('hidden', state.activeTab !== 'rooms');
+        el('view-rentals').classList.toggle('hidden', state.activeTab !== 'rentals');
+        el('view-summary').classList.toggle('hidden', state.activeTab !== 'summary');
+
+        var tabs = ['rooms', 'rentals', 'summary'];
+        for (var i = 0; i < tabs.length; i++) {
+          var t = tabs[i];
+          var b = el('nav-' + t);
+          if (t === state.activeTab) {
+            b.className = 'py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-maroon bg-maroon-soft' + (t === 'rentals' && !state.isAdmin ? ' hidden' : '');
+          } else {
+            b.className = 'py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-stone-500' + (t === 'rentals' && !state.isAdmin ? ' hidden' : '');
+          }
+        }
         renderRooms();
         renderRentals();
         renderSummary();
       }
 
-      function switchTab(tab) {
-        state.activeTab = tab;
-        ['rooms', 'rentals', 'summary'].forEach(t => {
-          el(`view-${t}`).classList.toggle('hidden', t !== tab);
-        });
-        document.querySelectorAll('.nav-btn').forEach(btn => {
-          const active = btn.dataset.nav === tab;
-          btn.className = active
-            ? 'nav-btn py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-maroon bg-maroon-soft relative'
-            : 'nav-btn py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-stone-500 hover:text-maroon relative';
-        });
-        el('main-scroll').scrollTop = 0;
-        renderAll();
-      }
+      // GLOBAL FUNCTIONS (Called directly by inline onclick attributes)
+      window.hideToast = function () { el('toast-wrap').classList.add('hidden'); };
+      window.closeModal = function (id) { el(id).classList.add('hidden'); };
 
-      function openBlockModal(prop, roomId) {
-        const room = ROOMS[prop].find(r => r.id === roomId);
-        if (!room) return;
-        state.editingRoom = { prop, roomId };
-        const existing = getBooking(prop, roomId);
-        el('block-modal-title').textContent = existing ? `Manage Room ${roomId}` : `Block Room ${roomId}`;
-        el('block-modal-sub').textContent = `${room.propName} • ${room.area} sq ft • ₹${room.price}/night`;
-        el('block-phone').value = existing?.phone || '';
-        el('block-checkin').value = existing?.checkin || state.currentDate;
-        el('block-checkin').min = MIN_DATE;
-        el('block-checkin').max = MAX_DATE;
-
-        const nextD = new Date(state.currentDate + 'T00:00:00');
-        nextD.setDate(nextD.getDate() + 1);
-        const nextIso = `${nextD.getFullYear()}-${String(nextD.getMonth() + 1).padStart(2, '0')}-${String(nextD.getDate()).padStart(2, '0')}`;
-        el('block-checkout').value = existing?.checkout || (nextIso <= MAX_DATE ? nextIso : MAX_DATE);
-        el('block-checkout').min = MIN_DATE;
-        el('block-checkout').max = MAX_DATE;
-
-        state.blockAdults = existing?.adults || 2;
-        state.blockChildren = existing?.children || 0;
-        el('block-adults-val').textContent = state.blockAdults;
-        el('block-children-val').textContent = state.blockChildren;
-        el('block-name').value = existing?.name || '';
-        el('block-source').value = existing?.source || 'Direct';
-        el('block-paid').value = existing?.paid || '';
-        el('block-due').value = existing?.due || '';
-        el('block-error').classList.add('hidden');
-        el('btn-unblock-room').classList.toggle('hidden', !existing);
-        openModal('modal-block');
-      }
-
-      function openEnquiryModal(prop, roomId) {
-        const room = ROOMS[prop].find(r => r.id === roomId);
-        if (!room) return;
-        el('enq-title').textContent = `Enquire — Room ${roomId}`;
-        el('enq-sub').textContent = `${room.propName} • ${getDateLabel(state.currentDate)}`;
-        el('enq-message').value =
-          `Hello Ashish Guest House, Udaipur!\nI would like to book Room ${room.id} (${room.propName}) on ${getDateLabel(state.currentDate)}.\n` +
-          `• Specs: ${room.area} sq ft, ${room.attached ? 'Attached' : 'Non-Attach'}, ${room.ac}\n` +
-          `• Tariff: ₹${room.price}/night\n` +
-          `Please confirm availability.`;
-        openModal('modal-enquiry');
-      }
-
-      // ================= GLOBAL EVENT DELEGATION =================
-      document.addEventListener('click', (e) => {
-        // Close modal via Close/Cancel button
-        const closeBtn = e.target.closest('[data-close-modal]');
-        if (closeBtn) {
-          closeModal(closeBtn.dataset.closeModal);
-          return;
-        }
-        // Close modal via backdrop click
-        if (e.target.hasAttribute('data-modal-backdrop')) {
-          e.target.classList.add('hidden');
-          return;
-        }
-        // Calendar date selection
-        const calBtn = e.target.closest('[data-cal-date]');
-        if (calBtn) {
-          state.currentDate = calBtn.dataset.calDate;
-          closeModal('modal-calendar');
-          renderAll();
-          showToast(`Showing availability for ${getDateLabel(state.currentDate)}`, 'info');
-          return;
-        }
-        // Bottom nav
-        const navBtn = e.target.closest('[data-nav]');
-        if (navBtn) {
-          switchTab(navBtn.dataset.nav);
-          return;
-        }
-        // Summary shortcut to property
-        const gotoBtn = e.target.closest('[data-goto-prop]');
-        if (gotoBtn) {
-          state.activeProp = gotoBtn.dataset.gotoProp;
-          switchTab('rooms');
-          return;
-        }
-        // Filter chips
-        const filterBtn = e.target.closest('[data-filter]');
-        if (filterBtn) {
-          state.activeFilter = filterBtn.dataset.filter;
-          renderRooms();
-          return;
-        }
-        // Room card actions
-        const roomAction = e.target.closest('[data-room-action]');
-        if (roomAction) {
-          const { roomAction: act, prop, room } = roomAction.dataset;
-          if (act === 'enquire') {
-            openEnquiryModal(prop, room);
-          } else if (act === 'block') {
-            if (state.isAdmin) openBlockModal(prop, room);
-            else {
-              state.pendingAction = () => openBlockModal(prop, room);
-              el('input-pin').value = '';
-              el('pin-error').classList.add('hidden');
-              openModal('modal-pin');
-            }
-          }
-          return;
-        }
-        // Adults/Children stepper
-        const stepBtn = e.target.closest('[data-step]');
-        if (stepBtn) {
-          const field = stepBtn.dataset.step;
-          const delta = parseInt(stepBtn.dataset.delta, 10);
-          if (field === 'adults') {
-            state.blockAdults = Math.max(1, Math.min(8, state.blockAdults + delta));
-            el('block-adults-val').textContent = state.blockAdults;
-          } else {
-            state.blockChildren = Math.max(0, Math.min(6, state.blockChildren + delta));
-            el('block-children-val').textContent = state.blockChildren;
-          }
-          return;
-        }
-        // Rental WhatsApp reminder
-        const waBtn = e.target.closest('[data-rental-wa]');
-        if (waBtn) {
-          const r = RENTALS.find(x => x.id === waBtn.dataset.rentalWa);
-          if (r && r.phone) {
-            const msg = encodeURIComponent(`Hello ${r.name}, gentle reminder for your monthly rent of ₹${r.rent.toLocaleString('en-IN')} for Room ${r.room} (${r.prop}), Ashish Guest House, Udaipur.`);
-            window.open(`https://wa.me/91${r.phone.replace(/\D/g, '')}?text=${msg}`, '_blank', 'noopener');
-          }
-          return;
-        }
-      });
-
-      // Header & direct buttons
-      el('btn-admin-toggle').addEventListener('click', () => {
+      window.toggleMode = function () {
         if (state.isAdmin) {
-          openModal('modal-admin-exit');
+          state.isAdmin = false;
+          renderAll();
+          showToast('Switched to Customer View.', 'info');
         } else {
-          state.pendingAction = null;
           el('input-pin').value = '';
           el('pin-error').classList.add('hidden');
-          openModal('modal-pin');
-          setTimeout(() => el('input-pin').focus(), 80);
+          el('modal-pin').classList.remove('hidden');
         }
-      });
+      };
 
-      el('btn-confirm-lock-admin').addEventListener('click', () => {
-        state.isAdmin = false;
-        closeModal('modal-admin-exit');
-        renderAll();
-        showToast('Returned to Customer View.', 'info');
-      });
-
-      el('btn-unlock-from-rentals').addEventListener('click', () => {
-        state.pendingAction = () => switchTab('rentals');
-        el('input-pin').value = '';
-        el('pin-error').classList.add('hidden');
-        openModal('modal-pin');
-        setTimeout(() => el('input-pin').focus(), 80);
-      });
-
-      el('form-pin').addEventListener('submit', (e) => {
-        e.preventDefault();
-        if (el('input-pin').value.trim() === ADMIN_PIN) {
+      window.submitPin = function () {
+        var val = (el('input-pin').value || '').trim();
+        if (val === ADMIN_PIN) {
           state.isAdmin = true;
-          const act = state.pendingAction;
-          state.pendingAction = null;
-          closeModal('modal-pin');
+          window.closeModal('modal-pin');
           renderAll();
           showToast('Admin Mode unlocked!', 'success');
-          if (act) act();
         } else {
           el('pin-error').classList.remove('hidden');
         }
-      });
+      };
 
-      // Date navigation & calendar modal
-      el('btn-open-calendar').addEventListener('click', () => {
-        renderCalendar();
-        openModal('modal-calendar');
-      });
+      window.switchTab = function (tab) {
+        if (tab === 'rentals' && !state.isAdmin) return;
+        state.activeTab = tab;
+        el('main-scroll').scrollTop = 0;
+        renderAll();
+      };
 
-      el('btn-date-prev').addEventListener('click', () => {
-        const idx = DATES.findIndex(d => d.iso === state.currentDate);
-        if (idx > 0) {
-          state.currentDate = DATES[idx - 1].iso;
+      window.selectProperty = function (prop) {
+        state.activeProp = prop;
+        renderRooms();
+      };
+
+      window.gotoProp = function (prop) {
+        state.activeProp = prop;
+        state.activeTab = 'rooms';
+        el('main-scroll').scrollTop = 0;
+        renderAll();
+      };
+
+      window.selectFilter = function (flt) {
+        state.activeFilter = flt;
+        renderRooms();
+      };
+
+      window.shiftDate = function (delta) {
+        var idx = -1;
+        for (var i = 0; i < DATES.length; i++) {
+          if (DATES[i].iso === state.currentDate) { idx = i; break; }
+        }
+        var next = idx + delta;
+        if (next >= 0 && next < DATES.length) {
+          state.currentDate = DATES[next].iso;
           renderAll();
         } else {
-          showToast('Earliest bookable date is 30 Dec 2026.', 'info');
+          showToast('Dates limited to 30 Dec 2026 – 29 Jan 2027.', 'info');
         }
-      });
+      };
 
-      el('btn-date-next').addEventListener('click', () => {
-        const idx = DATES.findIndex(d => d.iso === state.currentDate);
-        if (idx < DATES.length - 1) {
-          state.currentDate = DATES[idx + 1].iso;
-          renderAll();
+      window.openCalendarModal = function () {
+        var months = [
+          { year: 2026, month: 11, title: 'December 2026', days: 31 },
+          { year: 2027, month: 0, title: 'January 2027', days: 31 }
+        ];
+        var hdr = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+        var html = '';
+        for (var m = 0; m < months.length; m++) {
+          var mo = months[m];
+          var first = new Date(mo.year, mo.month, 1).getDay();
+          var cells = '';
+          for (var b = 0; b < first; b++) cells += '<div></div>';
+          for (var d = 1; d <= mo.days; d++) {
+            var iso = mo.year + '-' + String(mo.month + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+            var valid = iso >= MIN_DATE && iso <= MAX_DATE;
+            var sel = iso === state.currentDate;
+            if (sel) {
+              cells += '<button type="button" onclick="window.pickDate(\'' + iso + '\')" class="h-8 rounded-lg text-[11px] font-bold bg-maroon text-white shadow">' + d + '</button>';
+            } else if (valid) {
+              cells += '<button type="button" onclick="window.pickDate(\'' + iso + '\')" class="h-8 rounded-lg text-[11px] font-semibold bg-white border border-cream-border text-stone-800 hover:bg-gold-soft">' + d + '</button>';
+            } else {
+              cells += '<div class="h-8 rounded-lg text-[11px] text-stone-300 bg-stone-100 flex items-center justify-center">' + d + '</div>';
+            }
+          }
+          html += '<div class="bg-white border border-cream-border rounded-2xl p-2.5">' +
+            '<div class="text-xs font-bold text-maroon text-center mb-2">' + mo.title + '</div>' +
+            '<div class="grid grid-cols-7 gap-1 text-center text-[9.5px] font-bold text-stone-400 mb-1">' +
+            hdr.map(function (h) { return '<span>' + h + '</span>'; }).join('') +
+            '</div><div class="grid grid-cols-7 gap-1">' + cells + '</div></div>';
+        }
+        el('calendar-grid-container').innerHTML = html;
+        el('modal-calendar').classList.remove('hidden');
+      };
+
+      window.pickDate = function (iso) {
+        state.currentDate = iso;
+        window.closeModal('modal-calendar');
+        renderAll();
+        showToast('Showing ' + getDateLabel(iso), 'info');
+      };
+
+      window.toggleFinderBody = function () {
+        state.finderOpen = !state.finderOpen;
+        el('finder-body').classList.toggle('hidden', !state.finderOpen);
+        el('btn-finder-toggle').textContent = state.finderOpen ? 'Hide' : 'Show';
+      };
+
+      window.stepFinder = function (field, delta) {
+        if (field === 'adults') {
+          state.finderAdults = Math.max(1, Math.min(15, state.finderAdults + delta));
+          el('finder-adults-val').textContent = state.finderAdults;
         } else {
-          showToast('Latest bookable date is 29 Jan 2027 (30-day limit).', 'info');
+          state.finderChildren10 = Math.max(0, Math.min(10, state.finderChildren10 + delta));
+          el('finder-children10-val').textContent = state.finderChildren10;
         }
-      });
+        el('finder-total-beds').textContent = state.finderAdults + state.finderChildren10;
+      };
 
-      // Property tabs
-      el('prop-tab-gv').addEventListener('click', () => { state.activeProp = 'gv'; renderRooms(); });
-      el('prop-tab-up').addEventListener('click', () => { state.activeProp = 'up'; renderRooms(); });
+      window.clearFinderResults = function () {
+        el('finder-results-wrap').classList.add('hidden');
+      };
 
-      // Block room submit
-      el('form-block').addEventListener('submit', (e) => {
-        e.preventDefault();
+      window.runEnquiryFinder = function () {
+        var start = el('finder-checkin').value;
+        var end = el('finder-checkout').value;
+        if (!start || !end || start < MIN_DATE || end > '2027-01-30' || end < start) {
+          showToast('Pick a valid Check-in / Check-out range.', 'error');
+          return;
+        }
+        var nights = getRangeDates(start, end);
+        var needed = state.finderAdults + state.finderChildren10;
+        var all = ROOMS.gv.concat(ROOMS.up);
+        var free = [];
+        for (var i = 0; i < all.length; i++) {
+          var r = all[i];
+          var ok = true;
+          for (var n = 0; n < nights.length; n++) {
+            if (getBooking(r.prop, r.id, nights[n])) { ok = false; break; }
+          }
+          if (ok) free.push(r);
+        }
+        free.sort(function (a, b) {
+          var aFit = a.cap >= needed ? 0 : 1;
+          var bFit = b.cap >= needed ? 0 : 1;
+          if (aFit !== bFit) return aFit - bFit;
+          return a.price - b.price;
+        });
+
+        el('finder-results-wrap').classList.remove('hidden');
+        el('finder-results-summary').textContent = free.length + ' free room' + (free.length === 1 ? '' : 's') + ' (' + nights.length + ' nt) • Need ' + needed + ' bed' + (needed === 1 ? '' : 's');
+        if (!free.length) {
+          el('finder-results-grid').innerHTML = '<div class="col-span-2 bg-cream rounded-xl p-3 text-center text-[11px] text-stone-500">No rooms free for this range.</div>';
+          return;
+        }
+        var html = '';
+        for (var k = 0; k < free.length; k++) {
+          var rm = free[k];
+          var fits = rm.cap >= needed;
+          html += '<article class="bg-cream/50 border ' + (fits ? 'border-emerald-300' : 'border-cream-border') + ' rounded-2xl overflow-hidden shadow-sm flex flex-col">' +
+            photoHtml(rm.img, 'Room ' + rm.id, 'h-16') +
+            '<div class="p-2 flex flex-col flex-1">' +
+              '<div class="flex items-center justify-between gap-1">' +
+                '<span class="text-[11px] font-bold text-maroon">Room ' + rm.id + '</span>' +
+                '<span class="text-[8px] font-bold px-1.5 py-0.5 rounded ' + (rm.prop === 'gv' ? 'bg-maroon text-white' : 'bg-gold text-white') + '">' + (rm.prop === 'gv' ? 'GV' : 'UP') + '</span>' +
+              '</div>' +
+              '<div class="flex items-center justify-between mt-0.5 text-[9.5px]">' +
+                '<span class="font-bold">&#8377;' + rm.price + '</span>' +
+                '<span class="font-bold ' + (fits ? 'text-emerald-700' : 'text-amber-700') + '">Cap ' + rm.cap + '</span>' +
+              '</div>' +
+              '<button type="button" onclick="window.blockForEnquiry(\'' + rm.prop + '\',\'' + rm.id + '\',\'' + start + '\',\'' + end + '\')" ' +
+                'class="mt-auto pt-1.5 w-full"><span class="block w-full py-1.5 rounded-lg bg-maroon text-white text-[9.5px] font-bold text-center">Block for Enquiry</span></button>' +
+            '</div></article>';
+        }
+        el('finder-results-grid').innerHTML = html;
+      };
+
+      window.blockForEnquiry = function (prop, roomId, start, end) {
+        var nights = getRangeDates(start, end);
+        for (var i = 0; i < nights.length; i++) {
+          if (!state.bookings[nights[i]]) state.bookings[nights[i]] = {};
+          state.bookings[nights[i]][prop + '_' + roomId] = {
+            name: 'Phone Enquiry',
+            source: 'Direct',
+            paid: 0,
+            due: 0
+          };
+        }
+        saveBookings();
+        state.currentDate = start;
+        renderAll();
+        window.runEnquiryFinder();
+        showToast('Room ' + roomId + ' blocked for ' + nights.length + ' night(s)!', 'success');
+      };
+
+      window.openBlockModal = function (prop, roomId) {
+        var list = ROOMS[prop];
+        var room = null;
+        for (var i = 0; i < list.length; i++) if (list[i].id === roomId) room = list[i];
+        if (!room) return;
+        state.editingRoom = { prop: prop, roomId: roomId };
+        var bk = getBooking(prop, roomId);
+        el('block-modal-title').textContent = bk ? 'Manage Room ' + roomId : 'Block Room ' + roomId;
+        el('block-modal-sub').textContent = room.propName + ' • ' + room.area + ' sq ft • ₹' + room.price + '/night';
+        el('block-checkin').value = state.currentDate;
+        var nextD = new Date(state.currentDate + 'T00:00:00');
+        nextD.setDate(nextD.getDate() + 1);
+        el('block-checkout').value = nextD.getFullYear() + '-' + String(nextD.getMonth() + 1).padStart(2, '0') + '-' + String(nextD.getDate()).padStart(2, '0');
+        el('block-name').value = bk ? (bk.name || '') : '';
+        el('block-source').value = bk ? (bk.source || 'Direct') : 'Direct';
+        el('block-paid').value = bk && bk.paid ? bk.paid : '';
+        el('block-due').value = bk && bk.due ? bk.due : '';
+        el('block-error').classList.add('hidden');
+        el('btn-unblock-room').classList.toggle('hidden', !bk);
+        el('modal-block').classList.remove('hidden');
+      };
+
+      window.saveBlock = function () {
         if (!state.editingRoom) return;
-        const { prop, roomId } = state.editingRoom;
-        const phone = el('block-phone').value.replace(/\D/g, '');
-        const checkin = el('block-checkin').value;
-        const checkout = el('block-checkout').value;
-
-        if (!/^[6-9]\d{9}$/.test(phone)) {
-          el('block-error').textContent = 'Enter a valid 10-digit Indian mobile number (starting with 6–9).';
+        var start = el('block-checkin').value;
+        var end = el('block-checkout').value;
+        if (!start || !end || end < start) {
+          el('block-error').textContent = 'Check-out must be on or after Check-in.';
           el('block-error').classList.remove('hidden');
           return;
         }
-        if (!checkin || !checkout || checkin < MIN_DATE || checkout > MAX_DATE || checkout <= checkin) {
-          el('block-error').textContent = 'Check-in must be between 30 Dec – 29 Jan, and Check-out must be after Check-in.';
-          el('block-error').classList.remove('hidden');
-          return;
-        }
-
-        const record = {
-          name: el('block-name').value.trim() || 'Guest',
-          phone,
-          source: el('block-source').value,
+        var rec = {
+          name: (el('block-name').value || '').trim() || 'Guest',
+          source: el('block-source').value || 'Direct',
           paid: parseInt(el('block-paid').value, 10) || 0,
-          due: parseInt(el('block-due').value, 10) || 0,
-          adults: state.blockAdults,
-          children: state.blockChildren,
-          checkin,
-          checkout
+          due: parseInt(el('block-due').value, 10) || 0
         };
-
-        // Save for every night in [checkin, checkout)
-        const start = new Date(checkin + 'T00:00:00');
-        const end = new Date(checkout + 'T00:00:00');
-        for (let d = new Date(start); d < end; d.setDate(d.getDate() + 1)) {
-          const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-          if (!state.bookings[iso]) state.bookings[iso] = {};
-          state.bookings[iso][`${prop}_${roomId}`] = record;
+        var nights = getRangeDates(start, end);
+        for (var i = 0; i < nights.length; i++) {
+          if (!state.bookings[nights[i]]) state.bookings[nights[i]] = {};
+          state.bookings[nights[i]][state.editingRoom.prop + '_' + state.editingRoom.roomId] = rec;
         }
-
         saveBookings();
-        closeModal('modal-block');
+        window.closeModal('modal-block');
         renderAll();
-        showToast(`Room ${roomId} blocked successfully!`, 'success');
-      });
+        showToast('Room ' + state.editingRoom.roomId + ' saved & blocked!', 'success');
+      };
 
-      el('btn-unblock-room').addEventListener('click', () => {
+      window.unblockRoom = function () {
         if (!state.editingRoom) return;
-        const { prop, roomId } = state.editingRoom;
-        if (state.bookings[state.currentDate]) {
-          delete state.bookings[state.currentDate][`${prop}_${roomId}`];
+        var key = state.editingRoom.prop + '_' + state.editingRoom.roomId;
+        if (state.bookings[state.currentDate] && state.bookings[state.currentDate][key]) {
+          delete state.bookings[state.currentDate][key];
         }
         saveBookings();
-        closeModal('modal-block');
+        window.closeModal('modal-block');
         renderAll();
-        showToast(`Room ${roomId} released and now AVAILABLE.`, 'info');
-      });
+        showToast('Room ' + state.editingRoom.roomId + ' is now FREE.', 'info');
+      };
 
-      // Enquiry & Share actions
-      el('btn-enq-copy').addEventListener('click', () => copyText(el('enq-message').value));
-      el('btn-enq-wa').addEventListener('click', () => {
-        window.open(`https://wa.me/?text=${encodeURIComponent(el('enq-message').value)}`, '_blank', 'noopener');
-      });
-      el('btn-copy-summary').addEventListener('click', () => copyText(el('share-summary-text').value));
-      el('btn-whatsapp-summary').addEventListener('click', () => {
-        window.open(`https://wa.me/?text=${encodeURIComponent(el('share-summary-text').value)}`, '_blank', 'noopener');
-      });
-      el('toast-close').addEventListener('click', () => el('toast-container').classList.add('hidden'));
+      window.openEnquiryModal = function (prop, roomId) {
+        var list = ROOMS[prop];
+        var room = null;
+        for (var i = 0; i < list.length; i++) if (list[i].id === roomId) room = list[i];
+        if (!room) return;
+        el('enq-title').textContent = 'Enquire — Room ' + roomId;
+        el('enq-sub').textContent = room.propName + ' • ' + getDateLabel(state.currentDate);
+        el('enq-message').value =
+          'Hello Ashish Guest House, Udaipur!\nI would like to book Room ' + room.id + ' (' + room.propName + ') on ' + getDateLabel(state.currentDate) + '.\n' +
+          'Room: ' + room.area + ' sq ft, ' + room.type + ', Cap ' + room.cap + '\n' +
+          'Tariff: ₹' + room.price + '/night\nPlease confirm availability.';
+        el('modal-enquiry').classList.remove('hidden');
+      };
+
+      window.copyEnquiryText = function () { copyToClipboard(el('enq-message').value); };
+      window.openEnquiryWhatsApp = function () {
+        window.open('https://wa.me/?text=' + encodeURIComponent(el('enq-message').value), '_blank');
+      };
+      window.copyShareSummary = function () { copyToClipboard(el('share-summary-text').value); };
+      window.whatsappShareSummary = function () {
+        window.open('https://wa.me/?text=' + encodeURIComponent(el('share-summary-text').value), '_blank');
+      };
+      window.sendRentalWa = function (id) {
+        for (var i = 0; i < RENTALS.length; i++) {
+          if (RENTALS[i].id === id && RENTALS[i].phone) {
+            var r = RENTALS[i];
+            var msg = 'Hello ' + r.name + ', gentle reminder for your monthly rent of ₹' + r.rent.toLocaleString('en-IN') + ' for Room ' + r.room + ' (' + r.prop + '), Ashish Guest House, Udaipur.';
+            window.open('https://wa.me/91' + r.phone + '?text=' + encodeURIComponent(msg), '_blank');
+            return;
+          }
+        }
+      };
 
       // Initial render
       renderAll();
-    });
+    })();
   </script>
 </body>
 </html>
