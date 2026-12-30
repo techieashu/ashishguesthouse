@@ -29,6 +29,32 @@ function loadBookings() {
   return {};
 }
 
+/* REAL-TIME PHONE NUMBER CLEANER FOR WHATSAPP */
+function cleanPhoneNumber(raw) {
+  var digits = String(raw || "").replace(/\D/g, "");
+  // Remove leading 0s (e.g., 09876543210 -> 9876543210)
+  if (digits.length === 11 && digits.charAt(0) === "0") {
+    digits = digits.slice(1);
+  }
+  // Remove leading 91 if user pasted +91 / 91 with a 10-digit Indian number
+  if (digits.length === 12 && digits.slice(0, 2) === "91") {
+    digits = digits.slice(2);
+  }
+  // Keep up to 10 digits for Indian mobile if pasted with extra formatting
+  if (digits.length > 10) {
+    digits = digits.slice(-10);
+  }
+  return digits;
+}
+
+function handlePhoneInput(el) {
+  if (!el) return;
+  var cleaned = cleanPhoneNumber(el.value);
+  if (el.value !== cleaned) {
+    el.value = cleaned;
+  }
+}
+
 function formatDateISO(dateObj) {
   var y = dateObj.getFullYear();
   var m = String(dateObj.getMonth() + 1).padStart(2, "0");
@@ -148,15 +174,12 @@ function renderAll() {
   var adults = parseInt(document.getElementById("adults").value, 10) || 1;
   var children10 = parseInt(document.getElementById("children10").value, 10) || 0;
   var requiredBeds = adults + children10;
-  var isMultiRoomGroup = requiredBeds > 4;
   var showAllCap = document.getElementById("showAllCapacities").checked;
   var showOccupied = currentRole === "admin" && document.getElementById("showOccupied").checked;
 
   var dates = getDatesInRange(checkIn, checkOut);
   document.getElementById("nightsBadge").textContent = dates.length + (dates.length === 1 ? " Night" : " Nights");
-  document.getElementById("bedsBadge").textContent = isMultiRoomGroup
-    ? "Group: " + requiredBeds + " Guests (Combine multiple rooms)"
-    : (showAllCap ? "Showing all capacities" : "Matching: " + requiredBeds + "-Person Rooms");
+  document.getElementById("bedsBadge").textContent = showAllCap ? "Showing all capacities" : "Matching: " + requiredBeds + "-Person Rooms";
 
   var roomsContainer = document.getElementById("roomsContainer");
   var rentalsContainer = document.getElementById("rentalsContainer");
@@ -184,28 +207,20 @@ function renderAll() {
 
   var filtered = [];
   var freeCount = 0;
-  var totalFreeBeds = 0;
   for (var i = 0; i < ROOMS.length; i++) {
     var r = ROOMS[i];
     if (currentTab !== "ALL" && r.prop !== currentTab) continue;
-    if (!isMultiRoomGroup && !showAllCap && r.capacity !== requiredBeds) continue;
+    if (!showAllCap && r.capacity !== requiredBeds) continue;
 
     var note = getBookingNoteForRoom(r.id, dates);
     if (note && !showOccupied) continue;
-    if (!note) {
-      freeCount++;
-      totalFreeBeds += r.capacity;
-    }
+    if (!note) freeCount++;
     filtered.push({ room: r, note: note });
   }
 
-  if (isMultiRoomGroup) {
-    statsBar.textContent = freeCount + " available room(s) · Total free capacity: " + totalFreeBeds + " guests (needed: " + requiredBeds + ")";
-  } else {
-    statsBar.textContent = showOccupied
-      ? filtered.length + " room(s) shown · " + freeCount + " available · " + (filtered.length - freeCount) + " occupied"
-      : freeCount + " available room(s) for selected dates";
-  }
+  statsBar.textContent = showOccupied
+    ? filtered.length + " room(s) shown · " + freeCount + " available · " + (filtered.length - freeCount) + " occupied"
+    : freeCount + " available room(s) for selected dates";
 
   if (filtered.length === 0) {
     roomsContainer.innerHTML = "<div class='rules-card'>No available rooms match <strong>" + requiredBeds + " person(s)</strong> for these dates.</div>";
@@ -393,7 +408,14 @@ function openBlockModal(roomId) {
     tooltipEl.classList.remove("hidden");
   }
 
-  document.getElementById("custPhone").value = "";
+  var custPhoneEl = document.getElementById("custPhone");
+  custPhoneEl.value = "";
+  custPhoneEl.removeAttribute("maxlength");
+  custPhoneEl.oninput = function() { handlePhoneInput(this); };
+  custPhoneEl.onpaste = function() {
+    var self = this;
+    setTimeout(function() { handlePhoneInput(self); }, 0);
+  };
   document.getElementById("negPrice").value = "";
   document.getElementById("guestName").value = "";
   document.getElementById("advancePreview").innerHTML = "50% Advance to Confirm: <strong>&#8377;--</strong>";
@@ -444,7 +466,7 @@ function blockRoomOnly() {
 }
 
 function blockAndSendWhatsApp() {
-  var rawPhone = document.getElementById("custPhone").value.replace(/\D/g, "");
+  var rawPhone = cleanPhoneNumber(document.getElementById("custPhone").value);
   var priceStr = document.getElementById("negPrice").value.trim();
   var guestName = document.getElementById("guestName").value.trim() || "Guest";
   if (!rawPhone || rawPhone.length < 10) { alert("Please enter the customer's 10-digit WhatsApp number."); return; }
