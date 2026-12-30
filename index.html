@@ -33,6 +33,10 @@
       <div id="pinBox" class="pin-box hidden">
         <label id="pinLabel" for="pinInput">Enter Admin Password</label>
         <input type="password" id="pinInput" placeholder="Enter password" autocomplete="off">
+        <label class="inline-check" style="margin-top:8px;font-weight:600;color:#334155;">
+          <input type="checkbox" id="rememberPinCheck" checked>
+          Save password on this device
+        </label>
         <div id="pinError" class="error-text hidden">Incorrect password. Try again.</div>
         <div class="pin-actions">
           <button class="btn-secondary" onclick="hideAdminPinBox()">Back</button>
