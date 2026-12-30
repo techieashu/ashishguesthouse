@@ -572,7 +572,16 @@ function openConfirmationForm(roomId, checkInDate, guestInfo, phone, price, chec
     "<tr><td class='agh-label'>No. of Guest</td><td>Male: </td><td>Female: </td><td colspan='3'>Children: </td></tr>" +
     "<tr><td class='agh-label'>Full Address (postal)</td><td colspan='5' style='height:38px;'></td></tr>" +
     "<tr><td class='agh-label'>Mobile No.</td><td colspan='2'>" + (phone || "") + "</td><td class='agh-label'>Alternate No.</td><td colspan='2'></td></tr>" +
-    "<tr><td class='agh-label'>Amount Paid</td><td>" + (price ? "₹" + price : "") + "</td><td>Online &#9744;<br>Cash &#9744;</td><td class='agh-label'>Staff Signature</td><td class='agh-label'>Guest Signature</td><td></td></tr>" +
+    "<tr><td class='agh-label'>Amount Paid</td><td>" + (price ? "₹" + price : "") + "</td>" +
+    "<td style='min-width:140px;font-size:11px;line-height:1.5;'>" +
+      "<label class='no-print' style='display:flex;align-items:center;gap:4px;font-weight:700;margin-bottom:3px;cursor:pointer;'>" +
+        "<input type='checkbox' id='bfPaymentReceived' onchange='toggleBookingFormPaymentFields()'> Payment received" +
+      "</label>" +
+      "<div><strong>Paid:</strong> <input type='number' id='bfPaidInput' placeholder='₹' disabled oninput='updateBookingFormDue()' style='width:68px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;font-size:11px;'></div>" +
+      "<div style='margin-top:2px;'><strong>Due:</strong> <input type='number' id='bfDueInput' placeholder='₹' disabled style='width:68px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;font-size:11px;'></div>" +
+      "<div style='margin-top:2px;'>Online &#9744; &nbsp; Cash &#9744;</div>" +
+    "</td>" +
+    "<td class='agh-label'>Staff Signature</td><td class='agh-label'>Guest Signature</td><td></td></tr>" +
     "<tr><td colspan='6'><strong>Declaration:</strong> I declare that the above information is correct to the best of my knowledge. I shall abide by the rules and regulation of Ashish Guest House.</td></tr>" +
     "<tr><td class='agh-label'>Check-Out</td><td>Date: " + checkOutDate + "</td><td colspan='2'>Time: 11:00 AM</td><td class='agh-label'>Guest Signature</td><td></td></tr>" +
   "</table>";
@@ -631,6 +640,32 @@ function sendBookingFormWhatsApp(target) {
   }
 
   window.open("https://wa.me/" + targetPhone + "?text=" + encodeURIComponent(msg), "_blank");
+}
+
+function toggleBookingFormPaymentFields() {
+  var isReceived = document.getElementById("bfPaymentReceived").checked;
+  var paidEl = document.getElementById("bfPaidInput");
+  var dueEl = document.getElementById("bfDueInput");
+  paidEl.disabled = !isReceived;
+  dueEl.disabled = !isReceived;
+  if (isReceived && !paidEl.value && activeConfirmForm && activeConfirmForm.price) {
+    var total = parseFloat(activeConfirmForm.price);
+    if (!isNaN(total) && total > 0) {
+      var adv = Math.round(total * 0.5);
+      paidEl.value = adv;
+      dueEl.value = total - adv;
+    }
+  }
+}
+
+function updateBookingFormDue() {
+  var paidEl = document.getElementById("bfPaidInput");
+  var dueEl = document.getElementById("bfDueInput");
+  var total = parseFloat(activeConfirmForm && activeConfirmForm.price);
+  var paid = parseFloat(paidEl.value);
+  if (!isNaN(total) && total > 0 && !isNaN(paid)) {
+    dueEl.value = Math.max(0, total - paid);
+  }
 }
 
 function closeConfirmationForm() {
