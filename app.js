@@ -1,24 +1,43 @@
+// Firebase Realtime Database Connection
+var firebaseConfig = {
+  databaseURL: "https://ashishguesthouse-6c75a-default-rtdb.asia-southeast1.firebasedatabase.app"
+};
+firebase.initializeApp(firebaseConfig);
+var dbRef = firebase.database().ref("blocks");
+
 var currentRole = null; // "customer" or "admin"
 var currentTab = "ALL";
 var activeModalRoomId = null;
+var cloudBlocks = {};
 
-function loadBookings() {
-  var saved = {};
-  try {
-    var raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) saved = JSON.parse(raw);
-  } catch (e) {
-    saved = {};
+// Listen for real-time updates from Firebase
+dbRef.on("value", function(snapshot) {
+  cloudBlocks = snapshot.val() || {};
+  saveLocalCache(cloudBlocks);
+  if (currentRole) {
+    renderAll();
   }
-  return saved;
-}
+});
 
-function saveBookings(data) {
+function saveLocalCache(data) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   } catch (e) {
     // ignore storage errors
   }
+}
+
+function loadBookings() {
+  if (cloudBlocks && Object.keys(cloudBlocks).length > 0) {
+    return cloudBlocks;
+  }
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {
+    return {};
+  }
+  return {};
 }
 
 function getDatesInRange(startStr, endStr) {
@@ -39,10 +58,10 @@ function getDatesInRange(startStr, endStr) {
 }
 
 function getBookingNoteForRoom(roomId, dates) {
-  var localBlocks = loadBookings();
+  var blocks = loadBookings();
   for (var i = 0; i < dates.length; i++) {
     var d = dates[i];
-    if (localBlocks[d] && localBlocks[d][roomId]) return localBlocks[d][roomId];
+    if (blocks[d] && blocks[d][roomId]) return blocks[d][roomId];
     if (SEED_BOOKINGS[d] && SEED_BOOKINGS[d][roomId]) return SEED_BOOKINGS[d][roomId];
   }
   return null;
@@ -83,10 +102,10 @@ function openApp() {
   var occupiedWrap = document.getElementById("adminShowOccupiedWrap");
   var showOccupied = document.getElementById("showOccupied");
 
-  showOccupied.checked = false; // always hidden by default
+  showOccupied.checked = false;
 
   if (currentRole === "admin") {
-    badge.textContent = "Admin Mode (Unlocked)";
+    badge.textContent = "Admin Mode (Live Sync)";
     rentalsTab.classList.remove("hidden");
     occupiedWrap.classList.remove("hidden");
   } else {
@@ -175,7 +194,7 @@ function renderAll() {
     if (!showAllCap && r.capacity !== requiredBeds) continue;
 
     var note = getBookingNoteForRoom(r.id, dates);
-    if (note && !showOccupied) continue; // Hide occupied rooms by default for everyone
+    if (note && !showOccupied) continue;
     if (!note) freeCount++;
     filtered.push({ room: r, note: note });
   }
@@ -294,7 +313,6 @@ function openBlockModal(roomId) {
     "<strong>Room:</strong> " + room.bed + " · " + room.ac + " · " + room.size + "<br>" +
     "<strong>Guests:</strong> " + adults + " Adult(s)" + (parseInt(children10, 10) > 0 ? " + " + children10 + " Child(>10 yrs)" : "");
 
-  // Build 2027 Demand Calendar Tooltip
   var tooltipEl = document.getElementById("demandTooltip");
   var eventsFound = [];
   for (var dIdx = 0; dIdx < dates.length; dIdx++) {
@@ -342,24 +360,26 @@ function updateAdvancePreview() {
   }
 }
 
-function saveLocalBlock(note) {
+function saveCloudBlock(note) {
   var checkIn = document.getElementById("checkIn").value;
   var checkOut = document.getElementById("checkOut").value;
   var dates = getDatesInRange(checkIn, checkOut);
-  var blocks = loadBookings();
+  var updates = {};
   for (var i = 0; i < dates.length; i++) {
     var d = dates[i];
-    if (!blocks[d]) blocks[d] = {};
-    blocks[d][activeModalRoomId] = note;
+    updates[d + "/" + activeModalRoomId] = note;
+    if (!cloudBlocks[d]) cloudBlocks[d] = {};
+    cloudBlocks[d][activeModalRoomId] = note;
   }
-  saveBookings(blocks);
+  saveLocalCache(cloudBlocks);
+  dbRef.update(updates);
 }
 
 function blockRoomOnly() {
   var name = document.getElementById("guestName").value.trim() || "Blocked";
   var price = document.getElementById("negPrice").value.trim();
   var note = price ? name + " (₹" + price + ")" : name;
-  saveLocalBlock(note);
+  saveCloudBlock(note);
   closeBlockModal();
   renderAll();
 }
@@ -395,7 +415,7 @@ function blockAndSendWhatsApp() {
   var children10 = document.getElementById("children10").value;
   var mapLink = PROPERTY_MAP_LINKS[room.prop];
 
-  saveLocalBlock(guestName + " (₹" + price + " - Adv ₹" + advance + " pending)");
+  saveCloudBlock(guestName + " (₹" + price + " - Adv ₹" + advance + " pending)");
 
   var msg = "Hello " + guestName + ",\n\n" +
     "Thank you for your enquiry at *Ashish Guest House, Udaipur*.\n" +
@@ -419,13 +439,15 @@ function unblockCurrentRoom() {
   var checkIn = document.getElementById("checkIn").value;
   var checkOut = document.getElementById("checkOut").value;
   var dates = getDatesInRange(checkIn, checkOut);
-  var blocks = loadBookings();
+  var updates = {};
   for (var i = 0; i < dates.length; i++) {
     var d = dates[i];
-    if (blocks[d] && blocks[d][activeModalRoomId]) delete blocks[d][activeModalRoomId];
+    updates[d + "/" + activeModalRoomId] = null;
+    if (cloudBlocks[d] && cloudBlocks[d][activeModalRoomId]) delete cloudBlocks[d][activeModalRoomId];
     if (SEED_BOOKINGS[d] && SEED_BOOKINGS[d][activeModalRoomId]) delete SEED_BOOKINGS[d][activeModalRoomId];
   }
-  saveBookings(blocks);
+  saveLocalCache(cloudBlocks);
+  dbRef.update(updates);
   closeBlockModal();
   renderAll();
 }
