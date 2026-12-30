@@ -341,6 +341,12 @@ function loadReport(period) {
     }
   }
 
+  // Sort latest date first
+  rows.sort(function(a, b) {
+    if (a.date !== b.date) return b.date.localeCompare(a.date);
+    return a.roomId.localeCompare(b.roomId);
+  });
+
   document.getElementById("reportSummary").textContent = rows.length + " reservation record(s) found";
   var listEl = document.getElementById("reportList");
   if (rows.length === 0) {
@@ -534,6 +540,67 @@ function unblockCurrentRoom() {
   renderAll();
 }
 
+/* PARSE BOOKING NOTE (e.g., 'Ganesh 1800P 1800D', 'Rahul (₹3000 - Adv ₹1500 pending)', 'Aditi 9000 Due', 'Sandeep Agoda') */
+function parseBookingNote(note) {
+  var raw = String(note || "").trim();
+  var res = {
+    name: raw,
+    paid: "",
+    due: "",
+    total: "",
+    isOnline: false
+  };
+  if (!raw) return res;
+
+  // Detect online/OTA or advance payment
+  if (/mmt|agoda|online|booking\.com|goibibo|airbnb|upi|razorpay|gpay|paytm|phonepe/i.test(raw)) {
+    res.isOnline = true;
+  }
+
+  // Pattern 1: "Guest (₹3000 - Adv ₹1500 pending)"
+  var advMatch = raw.match(/^(.*?)\s*\(\s*₹?([\d,]+)\s*-\s*Adv\s*₹?([\d,]+)\s*pending\s*\)/i);
+  if (advMatch) {
+    res.name = advMatch[1].trim() || "Guest";
+    res.total = advMatch[2].replace(/,/g, "");
+    var tot = parseFloat(res.total);
+    var adv = parseFloat(advMatch[3].replace(/,/g, ""));
+    res.paid = ""; // pending
+    res.due = !isNaN(tot) ? String(tot) : "";
+    return res;
+  }
+
+  // Pattern 2: "Guest (₹3000)"
+  var parenPrice = raw.match(/^(.*?)\s*\(\s*₹?([\d,]+)\s*\)/);
+  if (parenPrice) {
+    res.name = parenPrice[1].trim() || "Guest";
+    res.total = parenPrice[2].replace(/,/g, "");
+    return res;
+  }
+
+  // Pattern 3: CSV style "Ganesh 1800P 1800D" or "Jainam 3600P" or "Aditi 9000 Due"
+  var paidMatch = raw.match(/([\d,]+)\s*P\b/i);
+  var dueMatch = raw.match(/([\d,]+)\s*(?:D|Due)\b/i);
+  if (paidMatch) {
+    res.paid = paidMatch[1].replace(/,/g, "");
+    res.isOnline = true;
+  }
+  if (dueMatch) {
+    res.due = dueMatch[1].replace(/,/g, "");
+  }
+  if (paidMatch || dueMatch) {
+    var totVal = (parseFloat(res.paid || 0) + parseFloat(res.due || 0));
+    if (totVal > 0) res.total = String(totVal);
+    res.name = raw
+      .replace(/[\d,]+\s*P\b/gi, "")
+      .replace(/[\d,]+\s*(?:D|Due)\b/gi, "")
+      .replace(/\s+/g, " ")
+      .trim() || "Guest";
+    return res;
+  }
+
+  return res;
+}
+
 /* PRINTABLE BOOKING CONFIRMATION FORM + WHATSAPP SEND (CUSTOMER & STAFF) */
 var activeConfirmForm = {};
 
@@ -543,14 +610,33 @@ function openConfirmationFormFromModal() {
   var name = document.getElementById("guestName").value.trim() || "";
   var price = document.getElementById("negPrice").value.trim();
   var phone = cleanPhoneNumber(document.getElementById("custPhone").value);
-  openConfirmationForm(activeModalRoomId, checkIn, name, phone, price, checkOut);
+  var adults = parseInt(document.getElementById("adults").value, 10) || 0;
+  var children = parseInt(document.getElementById("children10").value, 10) || 0;
+  openConfirmationForm(activeModalRoomId, checkIn, name, phone, price, checkOut, adults, children);
 }
 
-function openConfirmationForm(roomId, checkInDate, guestInfo, phone, price, checkOutDateOverride) {
+function openConfirmationForm(roomId, checkInDate, guestInfo, phone, price, checkOutDateOverride, adultsCount, childrenCount) {
   var rmLabel = roomId ? roomId.replace("-", " ") : "";
-  var regNo = "AGH-" + (checkInDate ? checkInDate.replace(/-/g, "").slice(2) : "27") + "-" + (roomId ? roomId.split("-")[1] : "");
+  var regNo = ""; // Left empty for staff to add manually offline
   var checkOutDate = checkOutDateOverride || (checkInDate ? addDays(checkInDate, 1) : "");
   var cleanPh = cleanPhoneNumber(phone || "");
+
+  // Parse paid/due/name/online status out of raw report note
+  var parsed = parseBookingNote(guestInfo);
+  var displayName = parsed.name || guestInfo || "";
+  var displayTotal = price || parsed.total || "";
+  var paidVal = parsed.paid || "";
+  var dueVal = parsed.due || "";
+  var isOnline = Boolean(parsed.isOnline || paidVal);
+  var paymentReceivedAlready = Boolean(paidVal || dueVal);
+
+  // Look up room capacity to fill No. of Guest when called from Reports
+  var rmObj = null;
+  for (var i = 0; i < ROOMS.length; i++) {
+    if (ROOMS[i].id === roomId) { rmObj = ROOMS[i]; break; }
+  }
+  var totalAdults = (typeof adultsCount === "number" && adultsCount > 0) ? adultsCount : (rmObj ? rmObj.capacity : 2);
+  var totalChildren = (typeof childrenCount === "number" && childrenCount >= 0) ? childrenCount : 0;
 
   activeConfirmForm = {
     regNo: regNo,
@@ -558,28 +644,34 @@ function openConfirmationForm(roomId, checkInDate, guestInfo, phone, price, chec
     roomLabel: rmLabel,
     checkIn: checkInDate || "",
     checkOut: checkOutDate || "",
-    guestName: guestInfo || "Guest",
+    guestName: displayName || "Guest",
     phone: cleanPh,
-    price: price || ""
+    price: displayTotal,
+    paid: paidVal,
+    due: dueVal
   };
 
+  var onlineBox = isOnline ? "&#9745;" : "&#9744;";
+  var disabledAttr = paymentReceivedAlready ? "" : " disabled";
+  var checkedAttr = paymentReceivedAlready ? " checked" : "";
+
   var html = "<table class='agh-form-table'>" +
-    "<tr><th colspan='4' class='agh-form-title'>Ashish Guest House - Booking Form</th><td class='agh-label'>Reg. No.</td><td>" + regNo + "</td></tr>" +
-    "<tr><td class='agh-label'>Name</td><td colspan='2'>" + (guestInfo || "") + "</td><td class='agh-label'>Age: &nbsp;&nbsp;&nbsp;&nbsp;</td><td class='agh-label'>Room No.</td><td>" + rmLabel + "</td></tr>" +
+    "<tr><th colspan='4' class='agh-form-title'>Ashish Guest House - Booking Form</th><td class='agh-label'>Reg. No.</td><td style='min-width:85px;'>&nbsp;</td></tr>" +
+    "<tr><td class='agh-label'>Name</td><td colspan='2'>" + displayName + "</td><td class='agh-label'>Age: &nbsp;&nbsp;&nbsp;&nbsp;</td><td class='agh-label'>Room No.</td><td>" + rmLabel + "</td></tr>" +
     "<tr><td class='agh-label'>Check-In</td><td>Date: " + (checkInDate || "") + "</td><td colspan='2'>Time: 12:00 PM</td><td class='agh-label'>Purpose of Visit</td><td></td></tr>" +
     "<tr><td class='agh-label'>Mode of Arrival</td><td></td><td class='agh-label'>Coming From</td><td></td><td class='agh-label'>Going To</td><td></td></tr>" +
     "<tr><td class='agh-label'>ID Proof (Aadhar No.)</td><td colspan='5'></td></tr>" +
-    "<tr><td class='agh-label'>No. of Guest</td><td>Male: </td><td>Female: </td><td colspan='3'>Children: </td></tr>" +
+    "<tr><td class='agh-label'>No. of Guest</td><td>Male: " + totalAdults + "</td><td>Female: &nbsp;&nbsp;</td><td colspan='3'>Children: " + totalChildren + "</td></tr>" +
     "<tr><td class='agh-label'>Full Address (postal)</td><td colspan='5' style='height:38px;'></td></tr>" +
-    "<tr><td class='agh-label'>Mobile No.</td><td colspan='2'>" + (phone || "") + "</td><td class='agh-label'>Alternate No.</td><td colspan='2'></td></tr>" +
-    "<tr><td class='agh-label'>Amount Paid</td><td>" + (price ? "₹" + price : "") + "</td>" +
+    "<tr><td class='agh-label'>Mobile No.</td><td colspan='2'>" + (cleanPh || "") + "</td><td class='agh-label'>Alternate No.</td><td colspan='2'></td></tr>" +
+    "<tr><td class='agh-label'>Amount Paid</td><td>" + (displayTotal ? "₹" + displayTotal : "") + "</td>" +
     "<td style='min-width:140px;font-size:11px;line-height:1.5;'>" +
       "<label class='no-print' style='display:flex;align-items:center;gap:4px;font-weight:700;margin-bottom:3px;cursor:pointer;'>" +
-        "<input type='checkbox' id='bfPaymentReceived' onchange='toggleBookingFormPaymentFields()'> Payment received" +
+        "<input type='checkbox' id='bfPaymentReceived'" + checkedAttr + " onchange='toggleBookingFormPaymentFields()'> Payment received" +
       "</label>" +
-      "<div><strong>Paid:</strong> <input type='number' id='bfPaidInput' placeholder='₹' disabled oninput='updateBookingFormDue()' style='width:68px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;font-size:11px;'></div>" +
-      "<div style='margin-top:2px;'><strong>Due:</strong> <input type='number' id='bfDueInput' placeholder='₹' disabled style='width:68px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;font-size:11px;'></div>" +
-      "<div style='margin-top:2px;'>Online &#9744; &nbsp; Cash &#9744;</div>" +
+      "<div><strong>Paid:</strong> <input type='number' id='bfPaidInput' value='" + paidVal + "' placeholder='₹'" + disabledAttr + " oninput='updateBookingFormDue()' style='width:68px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;font-size:11px;'></div>" +
+      "<div style='margin-top:2px;'><strong>Due:</strong> <input type='number' id='bfDueInput' value='" + dueVal + "' placeholder='₹'" + disabledAttr + " style='width:68px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;font-size:11px;'></div>" +
+      "<div style='margin-top:2px;'>Online " + onlineBox + " &nbsp; Cash &#9744;</div>" +
     "</td>" +
     "<td class='agh-label'>Staff Signature</td><td class='agh-label'>Guest Signature</td><td></td></tr>" +
     "<tr><td colspan='6'><strong>Declaration:</strong> I declare that the above information is correct to the best of my knowledge. I shall abide by the rules and regulation of Ashish Guest House.</td></tr>" +
@@ -592,7 +684,7 @@ function openConfirmationForm(roomId, checkInDate, guestInfo, phone, price, chec
 
 function sendBookingFormWhatsApp(target) {
   var f = activeConfirmForm;
-  if (!f || !f.regNo) return;
+  if (!f || !f.roomId) return;
 
   var advText = "";
   var totalPrice = parseFloat(f.price);
@@ -618,7 +710,7 @@ function sendBookingFormWhatsApp(target) {
       activeConfirmForm.phone = cleaned;
     }
     msg = "*BOOKING CONFIRMED — Ashish Guest House, Udaipur*\n\n" +
-      "• *Reg. No.:* " + f.regNo + "\n" +
+      (f.regNo ? "• *Reg. No.:* " + f.regNo + "\n" : "• *Reg. No.:* \n") +
       "• *Guest Name:* " + f.guestName + "\n" +
       "• *Room No.:* " + f.roomLabel + "\n" +
       "• *Check-In:* " + f.checkIn + " (12:00 PM)\n" +
@@ -629,7 +721,7 @@ function sendBookingFormWhatsApp(target) {
     // Staff entry WhatsApp (+91 89552 45078)
     targetPhone = ENQUIRY_WHATSAPP;
     msg = "*NEW CONFIRMED ENTRY — Ashish Guest House*\n\n" +
-      "• *Reg. No.:* " + f.regNo + "\n" +
+      (f.regNo ? "• *Reg. No.:* " + f.regNo + "\n" : "• *Reg. No.:* \n") +
       "• *Guest Name:* " + f.guestName + "\n" +
       "• *Customer Mobile:* " + (f.phone || "Not provided") + "\n" +
       "• *Room No.:* " + f.roomLabel + "\n" +
