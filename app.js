@@ -479,7 +479,10 @@ function saveCloudBlock(note) {
 function blockRoomOnly() {
   var name = document.getElementById("guestName").value.trim() || "Blocked";
   var price = document.getElementById("negPrice").value.trim();
-  saveCloudBlock(price ? name + " (₹" + price + ")" : name);
+  var phone = cleanPhoneNumber(document.getElementById("custPhone").value);
+  var note = price ? name + " (₹" + price + ")" : name;
+  if (phone) note += " | Ph: " + phone;
+  saveCloudBlock(note);
   closeBlockModal();
   renderAll();
 }
@@ -502,7 +505,7 @@ function blockAndSendWhatsApp() {
   var adults = document.getElementById("adults").value;
   var children10 = document.getElementById("children10").value;
 
-  saveCloudBlock(guestName + " (₹" + price + " - Adv ₹" + advance + " pending)");
+  saveCloudBlock(guestName + " (₹" + price + " - Adv ₹" + advance + " pending) | Ph: " + rawPhone);
 
   var msg = "Hello " + guestName + ",\n\n" +
     "Thank you for your enquiry at *Ashish Guest House, Udaipur*.\n" +
@@ -551,6 +554,14 @@ function parseBookingNote(note) {
     isOnline: false
   };
   if (!raw) return res;
+
+  // Extract phone saved as "| Ph: 9876543210"
+  var phMatch = raw.match(/\|\s*Ph:\s*([\d\s+\-]+)/i);
+  if (phMatch) {
+    res.phone = cleanPhoneNumber(phMatch[1]);
+    raw = raw.replace(phMatch[0], "").trim();
+    res.name = raw;
+  }
 
   // Detect online/OTA or advance payment
   if (/mmt|agoda|online|booking\.com|goibibo|airbnb|upi|razorpay|gpay|paytm|phonepe/i.test(raw)) {
@@ -619,14 +630,18 @@ function openConfirmationForm(roomId, checkInDate, guestInfo, phone, price, chec
   var rmLabel = roomId ? roomId.replace("-", " ") : "";
   var regNo = ""; // Left empty for staff to add manually offline
   var checkOutDate = checkOutDateOverride || (checkInDate ? addDays(checkInDate, 1) : "");
-  var cleanPh = cleanPhoneNumber(phone || "");
-
-  // Parse paid/due/name/online status out of raw report note
+  // Parse paid/due/name/phone/online status out of raw report note
   var parsed = parseBookingNote(guestInfo);
+  var cleanPh = cleanPhoneNumber(phone || parsed.phone || "");
   var displayName = parsed.name || guestInfo || "";
   var displayTotal = price || parsed.total || "";
+  var totalNum = parseFloat(displayTotal);
   var paidVal = parsed.paid || "";
   var dueVal = parsed.due || "";
+  if (!isNaN(totalNum) && totalNum > 0 && !paidVal && !dueVal) {
+    paidVal = String(Math.round(totalNum * 0.5));
+    dueVal = String(totalNum - Math.round(totalNum * 0.5));
+  }
   var isOnline = Boolean(parsed.isOnline || paidVal);
   var paymentReceivedAlready = Boolean(paidVal || dueVal);
 
@@ -637,6 +652,7 @@ function openConfirmationForm(roomId, checkInDate, guestInfo, phone, price, chec
   }
   var totalAdults = (typeof adultsCount === "number" && adultsCount > 0) ? adultsCount : (rmObj ? rmObj.capacity : 2);
   var totalChildren = (typeof childrenCount === "number" && childrenCount >= 0) ? childrenCount : 0;
+  var totalGuestsCount = totalAdults + totalChildren;
 
   activeConfirmForm = {
     regNo: regNo,
@@ -658,13 +674,13 @@ function openConfirmationForm(roomId, checkInDate, guestInfo, phone, price, chec
   var html = "<table class='agh-form-table'>" +
     "<tr><th colspan='4' class='agh-form-title'>Ashish Guest House - Booking Form</th><td class='agh-label'>Reg. No.</td><td style='min-width:85px;'>&nbsp;</td></tr>" +
     "<tr><td class='agh-label'>Name</td><td colspan='2'>" + displayName + "</td><td class='agh-label'>Age: &nbsp;&nbsp;&nbsp;&nbsp;</td><td class='agh-label'>Room No.</td><td>" + rmLabel + "</td></tr>" +
-    "<tr><td class='agh-label'>Check-In</td><td>Date: " + (checkInDate || "") + "</td><td colspan='2'>Time: 12:00 PM</td><td class='agh-label'>Purpose of Visit</td><td></td></tr>" +
+    "<tr><td class='agh-label'>Check-In</td><td>Date: " + (checkInDate || "") + "</td><td colspan='2'>Time: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td><td class='agh-label'>Purpose of Visit</td><td></td></tr>" +
     "<tr><td class='agh-label'>Mode of Arrival</td><td></td><td class='agh-label'>Coming From</td><td></td><td class='agh-label'>Going To</td><td></td></tr>" +
     "<tr><td class='agh-label'>ID Proof (Aadhar No.)</td><td colspan='5'></td></tr>" +
-    "<tr><td class='agh-label'>No. of Guest</td><td>Male: " + totalAdults + "</td><td>Female: &nbsp;&nbsp;</td><td colspan='3'>Children: " + totalChildren + "</td></tr>" +
+    "<tr><td class='agh-label'>No. of Guest (" + totalGuestsCount + ")</td><td>Male: &nbsp;&nbsp;</td><td>Female: &nbsp;&nbsp;</td><td colspan='3'>Children: &nbsp;&nbsp;</td></tr>" +
     "<tr><td class='agh-label'>Full Address (postal)</td><td colspan='5' style='height:38px;'></td></tr>" +
     "<tr><td class='agh-label'>Mobile No.</td><td colspan='2'>" + (cleanPh || "") + "</td><td class='agh-label'>Alternate No.</td><td colspan='2'></td></tr>" +
-    "<tr><td class='agh-label'>Amount Paid</td><td>" + (displayTotal ? "₹" + displayTotal : "") + "</td>" +
+    "<tr><td class='agh-label'>Amount</td><td>" + (displayTotal ? "₹" + displayTotal : "") + "</td>" +
     "<td style='min-width:140px;font-size:11px;line-height:1.5;'>" +
       "<label class='no-print' style='display:flex;align-items:center;gap:4px;font-weight:700;margin-bottom:3px;cursor:pointer;'>" +
         "<input type='checkbox' id='bfPaymentReceived'" + checkedAttr + " onchange='toggleBookingFormPaymentFields()'> Payment received" +
@@ -675,7 +691,7 @@ function openConfirmationForm(roomId, checkInDate, guestInfo, phone, price, chec
     "</td>" +
     "<td class='agh-label'>Staff Signature</td><td class='agh-label'>Guest Signature</td><td></td></tr>" +
     "<tr><td colspan='6'><strong>Declaration:</strong> I declare that the above information is correct to the best of my knowledge. I shall abide by the rules and regulation of Ashish Guest House.</td></tr>" +
-    "<tr><td class='agh-label'>Check-Out</td><td>Date: " + checkOutDate + "</td><td colspan='2'>Time: 11:00 AM</td><td class='agh-label'>Guest Signature</td><td></td></tr>" +
+    "<tr><td class='agh-label'>Check-Out</td><td>Date: " + checkOutDate + "</td><td colspan='2'>Time: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td><td class='agh-label'>Guest Signature</td><td></td></tr>" +
   "</table>";
 
   document.getElementById("printableBookingForm").innerHTML = html;
