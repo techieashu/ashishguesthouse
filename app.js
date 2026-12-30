@@ -10,48 +10,45 @@ var currentTab = "ALL";
 var activeModalRoomId = null;
 var cloudBlocks = {};
 
-// Listen for real-time updates from Firebase
 dbRef.on("value", function(snapshot) {
   cloudBlocks = snapshot.val() || {};
   saveLocalCache(cloudBlocks);
-  if (currentRole) {
-    renderAll();
-  }
+  if (currentRole) renderAll();
 });
 
 function saveLocalCache(data) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  } catch (e) {
-    // ignore storage errors
-  }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
 }
 
 function loadBookings() {
-  if (cloudBlocks && Object.keys(cloudBlocks).length > 0) {
-    return cloudBlocks;
-  }
+  if (cloudBlocks && Object.keys(cloudBlocks).length > 0) return cloudBlocks;
   try {
     var raw = localStorage.getItem(STORAGE_KEY);
     if (raw) return JSON.parse(raw);
-  } catch (e) {
-    return {};
-  }
+  } catch (e) { return {}; }
   return {};
+}
+
+function formatDateISO(dateObj) {
+  var y = dateObj.getFullYear();
+  var m = String(dateObj.getMonth() + 1).padStart(2, "0");
+  var d = String(dateObj.getDate()).padStart(2, "0");
+  return y + "-" + m + "-" + d;
+}
+
+function addDays(dateStr, days) {
+  var dt = new Date(dateStr + "T00:00:00");
+  dt.setDate(dt.getDate() + days);
+  return formatDateISO(dt);
 }
 
 function getDatesInRange(startStr, endStr) {
   var dates = [];
   var cur = new Date(startStr + "T00:00:00");
   var end = new Date(endStr + "T00:00:00");
-  if (isNaN(cur.getTime()) || isNaN(end.getTime()) || end <= cur) {
-    return [startStr];
-  }
+  if (isNaN(cur.getTime()) || isNaN(end.getTime()) || end <= cur) return [startStr];
   while (cur < end) {
-    var y = cur.getFullYear();
-    var m = String(cur.getMonth() + 1).padStart(2, "0");
-    var d = String(cur.getDate()).padStart(2, "0");
-    dates.push(y + "-" + m + "-" + d);
+    dates.push(formatDateISO(cur));
     cur.setDate(cur.getDate() + 1);
   }
   return dates;
@@ -67,6 +64,14 @@ function getBookingNoteForRoom(roomId, dates) {
   return null;
 }
 
+function getAvailableCountForDates(dates) {
+  var free = 0;
+  for (var i = 0; i < ROOMS.length; i++) {
+    if (!getBookingNoteForRoom(ROOMS[i].id, dates)) free++;
+  }
+  return free;
+}
+
 /* ROLE GATE */
 function showAdminPinBox() {
   document.getElementById("pinBox").classList.remove("hidden");
@@ -74,19 +79,11 @@ function showAdminPinBox() {
   document.getElementById("pinInput").value = "";
   document.getElementById("pinInput").focus();
 }
-
-function hideAdminPinBox() {
-  document.getElementById("pinBox").classList.add("hidden");
-}
-
-function enterAsCustomer() {
-  currentRole = "customer";
-  openApp();
-}
+function hideAdminPinBox() { document.getElementById("pinBox").classList.add("hidden"); }
+function enterAsCustomer() { currentRole = "customer"; openApp(); }
 
 function verifyAdminPin() {
-  var val = document.getElementById("pinInput").value;
-  if (val === ADMIN_PIN) {
+  if (document.getElementById("pinInput").value === ADMIN_PIN) {
     currentRole = "admin";
     openApp();
   } else {
@@ -99,20 +96,21 @@ function openApp() {
   document.getElementById("appShell").classList.remove("hidden");
   var badge = document.getElementById("modeBadge");
   var rentalsTab = document.getElementById("tabRentals");
+  var reportsTab = document.getElementById("tabReports");
   var occupiedWrap = document.getElementById("adminShowOccupiedWrap");
-  var showOccupied = document.getElementById("showOccupied");
-
-  showOccupied.checked = false;
+  document.getElementById("showOccupied").checked = false;
 
   if (currentRole === "admin") {
     badge.textContent = "Admin Mode (Live Sync)";
     rentalsTab.classList.remove("hidden");
+    reportsTab.classList.remove("hidden");
     occupiedWrap.classList.remove("hidden");
   } else {
     badge.textContent = "Customer View";
     rentalsTab.classList.add("hidden");
+    reportsTab.classList.add("hidden");
     occupiedWrap.classList.add("hidden");
-    if (currentTab === "RENTALS") currentTab = "ALL";
+    if (currentTab === "RENTALS" || currentTab === "REPORTS") currentTab = "ALL";
   }
   renderAll();
 }
@@ -123,35 +121,24 @@ function switchRole() {
   hideAdminPinBox();
 }
 
-/* FILTERS & SUBMIT */
+/* FILTERS & TABS */
 function syncCheckOutMin() {
   var checkIn = document.getElementById("checkIn").value;
   var checkOutEl = document.getElementById("checkOut");
-  if (checkOutEl.value <= checkIn) {
-    var nextDay = new Date(checkIn + "T00:00:00");
-    nextDay.setDate(nextDay.getDate() + 1);
-    var y = nextDay.getFullYear();
-    var m = String(nextDay.getMonth() + 1).padStart(2, "0");
-    var d = String(nextDay.getDate()).padStart(2, "0");
-    checkOutEl.value = y + "-" + m + "-" + d;
-  }
+  if (checkOutEl.value <= checkIn) checkOutEl.value = addDays(checkIn, 1);
 }
 
-function submitSearch() {
-  syncCheckOutMin();
-  renderAll();
-}
+function submitSearch() { syncCheckOutMin(); renderAll(); }
 
 function setTab(tab) {
   currentTab = tab;
-  var ids = ["tabAll", "tabGV", "tabUP", "tabRentals"];
-  for (var i = 0; i < ids.length; i++) {
-    document.getElementById(ids[i]).classList.remove("active");
-  }
+  var ids = ["tabAll", "tabGV", "tabUP", "tabRentals", "tabReports"];
+  for (var i = 0; i < ids.length; i++) document.getElementById(ids[i]).classList.remove("active");
   if (tab === "ALL") document.getElementById("tabAll").classList.add("active");
   if (tab === "GV") document.getElementById("tabGV").classList.add("active");
   if (tab === "UP") document.getElementById("tabUP").classList.add("active");
   if (tab === "RENTALS") document.getElementById("tabRentals").classList.add("active");
+  if (tab === "REPORTS") document.getElementById("tabReports").classList.add("active");
   renderAll();
 }
 
@@ -166,25 +153,31 @@ function renderAll() {
 
   var dates = getDatesInRange(checkIn, checkOut);
   document.getElementById("nightsBadge").textContent = dates.length + (dates.length === 1 ? " Night" : " Nights");
-  document.getElementById("bedsBadge").textContent = showAllCap
-    ? "Showing all room capacities"
-    : "Matching: " + requiredBeds + "-Person Rooms";
+  document.getElementById("bedsBadge").textContent = showAllCap ? "Showing all capacities" : "Matching: " + requiredBeds + "-Person Rooms";
 
   var roomsContainer = document.getElementById("roomsContainer");
   var rentalsContainer = document.getElementById("rentalsContainer");
+  var reportsContainer = document.getElementById("reportsContainer");
   var statsBar = document.getElementById("statsBar");
 
+  roomsContainer.classList.add("hidden");
+  rentalsContainer.classList.add("hidden");
+  reportsContainer.classList.add("hidden");
+  statsBar.classList.add("hidden");
+
   if (currentTab === "RENTALS" && currentRole === "admin") {
-    roomsContainer.classList.add("hidden");
-    statsBar.classList.add("hidden");
     rentalsContainer.classList.remove("hidden");
     renderRentals();
+    return;
+  }
+  if (currentTab === "REPORTS" && currentRole === "admin") {
+    reportsContainer.classList.remove("hidden");
+    loadReport("today");
     return;
   }
 
   roomsContainer.classList.remove("hidden");
   statsBar.classList.remove("hidden");
-  rentalsContainer.classList.add("hidden");
 
   var filtered = [];
   var freeCount = 0;
@@ -204,7 +197,7 @@ function renderAll() {
     : freeCount + " available room(s) for selected dates";
 
   if (filtered.length === 0) {
-    roomsContainer.innerHTML = "<div class='rules-card'>No available rooms match <strong>" + requiredBeds + " person(s)</strong> for these dates. Try toggling <em>Show all capacities</em>" + (currentRole === "admin" ? " or <em>Show occupied too</em>" : "") + ".</div>";
+    roomsContainer.innerHTML = "<div class='rules-card'>No available rooms match <strong>" + requiredBeds + " person(s)</strong> for these dates.</div>";
     return;
   }
 
@@ -222,9 +215,8 @@ function renderAll() {
       var msg = "Hi Ashish Guest House, I want to enquire about " + rm.label + " (" + rm.propName + " - " +
         rm.bed + ", " + rm.ac + ") from " + checkIn + " (Check-in 12:00 PM) to " + checkOut +
         " (Check-out 11:00 AM) for " + adults + " adult(s)" +
-        (children10 > 0 ? " + " + children10 + " child(>10 yrs)" : "") + ".";
-      var waUrl = "https://wa.me/" + ENQUIRY_WHATSAPP + "?text=" + encodeURIComponent(msg);
-      actionBtn = "<a class='btn-whatsapp' href='" + waUrl + "' target='_blank'>Enquire on WhatsApp</a>";
+        (children10 > 0 ? " + " + children10 + " child(>10 yrs)" : "") + ". (Extra mattress: ₹300)";
+      actionBtn = "<a class='btn-whatsapp' href='https://wa.me/" + ENQUIRY_WHATSAPP + "?text=" + encodeURIComponent(msg) + "' target='_blank'>Enquire on WhatsApp</a>";
     }
 
     html += "<div class='room-card'>" +
@@ -242,7 +234,7 @@ function renderAll() {
           "<span class='badge badge-cap'>Max " + rm.capacity + " Person (" + rm.bed + ")</span>" +
           "<span class='badge'>" + rm.ac + "</span>" +
           "<span class='badge'>" + rm.attach + "</span>" +
-          (rm.mattress !== "No" ? "<span class='badge'>" + rm.mattress + "</span>" : "") +
+          (rm.mattress !== "No" ? "<span class='badge'>Extra Mattress (₹300)</span>" : "") +
         "</div>" +
         (isBooked && currentRole === "admin" ? "<div class='booking-note'><strong>Blocked:</strong> " + item.note + "</div>" : "") +
         actionBtn +
@@ -252,50 +244,92 @@ function renderAll() {
   roomsContainer.innerHTML = html;
 }
 
+/* RENTALS */
 function renderRentalCard(item, propName) {
   var phoneText = item.phone ? item.phone + (item.altPhone ? " / " + item.altPhone : "") : "No mobile on file";
   var statusClass = item.paid ? "rental-status" : "rental-status pending";
-  var btnHtml = "";
-  if (item.phone) {
-    var msg = encodeURIComponent("Hello " + item.name + ", friendly reminder for your monthly rent (" + item.rent + ") for " + item.room + " at Ashish Guest House (" + propName + ").");
-    btnHtml = "<a class='btn-whatsapp' href='https://wa.me/91" + item.phone.replace(/\D/g, "") + "?text=" + msg + "' target='_blank'>WhatsApp Reminder</a>";
-  } else {
-    btnHtml = "<button class='btn-secondary btn-disabled' disabled>No Mobile Number</button>";
-  }
+  var btnHtml = item.phone
+    ? "<a class='btn-whatsapp' href='https://wa.me/91" + item.phone.replace(/\D/g, "") + "?text=" +
+      encodeURIComponent("Hello " + item.name + ", friendly reminder for your monthly rent (" + item.rent + ") for " + item.room + " at Ashish Guest House (" + propName + ").") +
+      "' target='_blank'>WhatsApp Reminder</a>"
+    : "<button class='btn-secondary btn-disabled' disabled>No Mobile Number</button>";
   return "<div class='rental-card'>" +
-    "<div class='rental-top'>" +
-      "<span class='rental-room'>" + item.room + "</span>" +
-      "<span class='rental-amt'>" + item.rent + "/mo</span>" +
-    "</div>" +
+    "<div class='rental-top'><span class='rental-room'>" + item.room + "</span><span class='rental-amt'>" + item.rent + "/mo</span></div>" +
     "<div class='rental-name'>" + item.name + "</div>" +
     "<div class='rental-meta'>Start: " + item.start + "<br>Ph: " + phoneText + "</div>" +
     "<div class='" + statusClass + "'>Dec: " + item.decStatus + "</div>" +
-    btnHtml +
-  "</div>";
+    btnHtml + "</div>";
 }
 
 function renderRentals() {
   var html = "<div class='rental-section-title'>Goverdhan Vilas (11 Monthly Rentals)</div><div class='rentals-grid'>";
-  for (var i = 0; i < RENTALS.GV.length; i++) {
-    html += renderRentalCard(RENTALS.GV[i], "Goverdhan Vilas");
-  }
+  for (var i = 0; i < RENTALS.GV.length; i++) html += renderRentalCard(RENTALS.GV[i], "Goverdhan Vilas");
   html += "</div><div class='rental-section-title'>Udaipole (1 Monthly Rental)</div><div class='rentals-grid'>";
-  for (var j = 0; j < RENTALS.UP.length; j++) {
-    html += renderRentalCard(RENTALS.UP[j], "Udaipole");
-  }
+  for (var j = 0; j < RENTALS.UP.length; j++) html += renderRentalCard(RENTALS.UP[j], "Udaipole");
   html += "</div>";
   document.getElementById("rentalsContainer").innerHTML = html;
 }
 
-/* ADMIN BLOCK & WHATSAPP QUOTE MODAL */
+/* ADMIN REPORTING MODULE */
+function loadReport(period) {
+  var btnIds = ["repYesterday", "repToday", "repLastWeek", "repNextWeek"];
+  for (var b = 0; b < btnIds.length; b++) document.getElementById(btnIds[b]).classList.remove("active");
+  if (period === "yesterday") document.getElementById("repYesterday").classList.add("active");
+  if (period === "today") document.getElementById("repToday").classList.add("active");
+  if (period === "lastWeek") document.getElementById("repLastWeek").classList.add("active");
+  if (period === "nextWeek") document.getElementById("repNextWeek").classList.add("active");
+
+  var today = formatDateISO(new Date());
+  var dates = [];
+  if (period === "yesterday") dates = [addDays(today, -1)];
+  if (period === "today") dates = [today];
+  if (period === "lastWeek") { for (var i = -7; i <= -1; i++) dates.push(addDays(today, i)); }
+  if (period === "nextWeek") { for (var k = 0; k <= 6; k++) dates.push(addDays(today, k)); }
+
+  var blocks = loadBookings();
+  var rows = [];
+  for (var dIdx = 0; dIdx < dates.length; dIdx++) {
+    var dt = dates[dIdx];
+    var dayMap = {};
+    if (SEED_BOOKINGS[dt]) {
+      for (var sk in SEED_BOOKINGS[dt]) dayMap[sk] = SEED_BOOKINGS[dt][sk];
+    }
+    if (blocks[dt]) {
+      for (var bk in blocks[dt]) dayMap[bk] = blocks[dt][bk];
+    }
+    for (var roomId in dayMap) {
+      if (dayMap[roomId]) rows.push({ date: dt, roomId: roomId, note: dayMap[roomId] });
+    }
+  }
+
+  document.getElementById("reportSummary").textContent = rows.length + " reservation record(s) found";
+  var listEl = document.getElementById("reportList");
+  if (rows.length === 0) {
+    listEl.innerHTML = "<div class='rules-card'>No bookings recorded for this period.</div>";
+    return;
+  }
+
+  var html = "";
+  for (var r = 0; r < rows.length; r++) {
+    var row = rows[r];
+    var rmLabel = row.roomId.replace("-", " ");
+    html += "<div class='report-row'>" +
+      "<div class='report-row-info'>" +
+        "<div class='report-row-date'>" + row.date + " &middot; " + rmLabel + "</div>" +
+        "<div>" + row.note + "</div>" +
+      "</div>" +
+      "<button class='btn-secondary' onclick=\"openConfirmationForm('" + row.roomId + "','" + row.date + "','" + row.note.replace(/'/g, "") + "')\">Booking Form</button>" +
+    "</div>";
+  }
+  listEl.innerHTML = html;
+}
+
+/* ADMIN BLOCK MODAL + 1-DAY PRIOR + INVENTORY TOOLTIPS */
 function openBlockModal(roomId) {
   activeModalRoomId = roomId;
   var room = null;
   for (var i = 0; i < ROOMS.length; i++) {
-    if (ROOMS[i].id === roomId) {
-      room = ROOMS[i];
-      break;
-    }
+    if (ROOMS[i].id === roomId) { room = ROOMS[i]; break; }
   }
   if (!room) return;
 
@@ -311,24 +345,40 @@ function openBlockModal(roomId) {
     "<strong>Check-in:</strong> " + checkIn + " (12:00 PM)<br>" +
     "<strong>Check-out:</strong> " + checkOut + " (11:00 AM)<br>" +
     "<strong>Room:</strong> " + room.bed + " · " + room.ac + " · " + room.size + "<br>" +
-    "<strong>Guests:</strong> " + adults + " Adult(s)" + (parseInt(children10, 10) > 0 ? " + " + children10 + " Child(>10 yrs)" : "");
+    "<strong>Guests:</strong> " + adults + " Adult(s)" + (parseInt(children10, 10) > 0 ? " + " + children10 + " Child(>10 yrs)" : "") +
+    "<br><strong>Extra Mattress:</strong> ₹300 per mattress";
 
-  var tooltipEl = document.getElementById("demandTooltip");
-  var eventsFound = [];
+  // Build Pricing Tips: Same-day event + 1-day-prior alert + Inventory-based suggestion
+  var tips = [];
   for (var dIdx = 0; dIdx < dates.length; dIdx++) {
     var dt = dates[dIdx];
+    var nextDt = addDays(dt, 1);
     if (CALENDAR_EVENTS_2027[dt]) {
       var ev = CALENDAR_EVENTS_2027[dt];
-      eventsFound.push("• <strong>" + dt + ":</strong> " + ev.event + " (" + ev.category + " — Demand: " + ev.demand + ")");
+      tips.push("• <strong>" + dt + ":</strong> " + ev.event + " (" + ev.demand + ")");
+    }
+    if (CALENDAR_EVENTS_2027[nextDt]) {
+      var nextEv = CALENDAR_EVENTS_2027[nextDt];
+      tips.push("• <strong>Price Alert (1 day before " + nextEv.event + "):</strong> Guests start touring early — <strong>consider increasing price on " + dt + "</strong>.");
     }
   }
-  if (eventsFound.length > 0) {
+
+  var freeRoomsCount = getAvailableCountForDates(dates);
+  var totalRoomsCount = ROOMS.length;
+  if (freeRoomsCount >= Math.ceil(totalRoomsCount * 0.5)) {
+    tips.push("• <strong>Inventory Tip (" + freeRoomsCount + "/" + totalRoomsCount + " free):</strong> High availability — <strong>consider reducing price slightly</strong> to fill rooms.");
+  } else if (freeRoomsCount <= 5) {
+    tips.push("• <strong>Inventory Tip (" + freeRoomsCount + "/" + totalRoomsCount + " free):</strong> Low inventory left — <strong>avoid giving discounts</strong> to customers.");
+  }
+
+  var tooltipEl = document.getElementById("demandTooltip");
+  if (tips.length > 0) {
     tooltipEl.className = "demand-tooltip";
-    tooltipEl.innerHTML = "<strong>Pricing Tip (2027 Demand Calendar):</strong><br>" + eventsFound.join("<br>");
+    tooltipEl.innerHTML = "<strong>Pricing &amp; Inventory Tips:</strong><br>" + tips.join("<br>");
     tooltipEl.classList.remove("hidden");
   } else {
     tooltipEl.className = "demand-tooltip normal";
-    tooltipEl.innerHTML = "<strong>Pricing Tip:</strong> Normal demand dates — no major holiday, long weekend, or exam flagged in your 2027 calendar.";
+    tooltipEl.innerHTML = "<strong>Pricing Tip:</strong> Normal demand (" + freeRoomsCount + "/" + totalRoomsCount + " rooms free).";
     tooltipEl.classList.remove("hidden");
   }
 
@@ -353,8 +403,7 @@ function updateAdvancePreview() {
   var price = parseFloat(document.getElementById("negPrice").value);
   var el = document.getElementById("advancePreview");
   if (!isNaN(price) && price > 0) {
-    var adv = Math.round(price * 0.5);
-    el.innerHTML = "50% Advance to Confirm: <strong>&#8377;" + adv + "</strong> (Total: &#8377;" + price + ")";
+    el.innerHTML = "50% Advance to Confirm: <strong>&#8377;" + Math.round(price * 0.5) + "</strong> (Total: &#8377;" + price + ")";
   } else {
     el.innerHTML = "50% Advance to Confirm: <strong>&#8377;--</strong>";
   }
@@ -378,8 +427,7 @@ function saveCloudBlock(note) {
 function blockRoomOnly() {
   var name = document.getElementById("guestName").value.trim() || "Blocked";
   var price = document.getElementById("negPrice").value.trim();
-  var note = price ? name + " (₹" + price + ")" : name;
-  saveCloudBlock(note);
+  saveCloudBlock(price ? name + " (₹" + price + ")" : name);
   closeBlockModal();
   renderAll();
 }
@@ -388,32 +436,19 @@ function blockAndSendWhatsApp() {
   var rawPhone = document.getElementById("custPhone").value.replace(/\D/g, "");
   var priceStr = document.getElementById("negPrice").value.trim();
   var guestName = document.getElementById("guestName").value.trim() || "Guest";
-
-  if (!rawPhone || rawPhone.length < 10) {
-    alert("Please enter the customer's 10-digit WhatsApp number.");
-    return;
-  }
-  if (!priceStr || parseFloat(priceStr) <= 0) {
-    alert("Please enter the negotiated price before sending.");
-    return;
-  }
+  if (!rawPhone || rawPhone.length < 10) { alert("Please enter the customer's 10-digit WhatsApp number."); return; }
+  if (!priceStr || parseFloat(priceStr) <= 0) { alert("Please enter the negotiated price before sending."); return; }
 
   var phone = rawPhone.length === 10 ? "91" + rawPhone : rawPhone;
   var price = parseFloat(priceStr);
   var advance = Math.round(price * 0.5);
-
   var room = null;
-  for (var i = 0; i < ROOMS.length; i++) {
-    if (ROOMS[i].id === activeModalRoomId) {
-      room = ROOMS[i];
-      break;
-    }
-  }
+  for (var i = 0; i < ROOMS.length; i++) { if (ROOMS[i].id === activeModalRoomId) { room = ROOMS[i]; break; } }
+
   var checkIn = document.getElementById("checkIn").value;
   var checkOut = document.getElementById("checkOut").value;
   var adults = document.getElementById("adults").value;
   var children10 = document.getElementById("children10").value;
-  var mapLink = PROPERTY_MAP_LINKS[room.prop];
 
   saveCloudBlock(guestName + " (₹" + price + " - Adv ₹" + advance + " pending)");
 
@@ -425,12 +460,12 @@ function blockAndSendWhatsApp() {
     "• *Check-out:* " + checkOut + " at 11:00 AM\n" +
     "• *Guests:* " + adults + " Adult(s)" + (parseInt(children10, 10) > 0 ? " + " + children10 + " Child(>10 yrs)" : "") + "\n" +
     "• *Total Price:* ₹" + price + "\n" +
-    "• *Google Maps Location:* " + mapLink + "\n\n" +
+    "• *Extra Mattress:* ₹300 (if needed)\n" +
+    "• *Google Maps Location:* " + PROPERTY_MAP_LINKS[room.prop] + "\n\n" +
     "To block and confirm this room, please pay *50% advance (₹" + advance + ")*. Without the advance payment, the booking will not be counted.\n\n" +
-    "Please reply once the advance is sent.";
+    "_Note: Early check-in & late check-out are subject to availability. No alcohol and no smoking._";
 
-  var waUrl = "https://wa.me/" + phone + "?text=" + encodeURIComponent(msg);
-  window.open(waUrl, "_blank");
+  window.open("https://wa.me/" + phone + "?text=" + encodeURIComponent(msg), "_blank");
   closeBlockModal();
   renderAll();
 }
@@ -450,4 +485,40 @@ function unblockCurrentRoom() {
   dbRef.update(updates);
   closeBlockModal();
   renderAll();
+}
+
+/* PRINTABLE BOOKING CONFIRMATION FORM (MATCHES ATTACHED DESIGN) */
+function openConfirmationFormFromModal() {
+  var checkIn = document.getElementById("checkIn").value;
+  var name = document.getElementById("guestName").value.trim() || "";
+  var price = document.getElementById("negPrice").value.trim();
+  var phone = document.getElementById("custPhone").value.trim();
+  openConfirmationForm(activeModalRoomId, checkIn, name, phone, price);
+}
+
+function openConfirmationForm(roomId, checkInDate, guestInfo, phone, price) {
+  var rmLabel = roomId ? roomId.replace("-", " ") : "";
+  var regNo = "AGH-" + (checkInDate ? checkInDate.replace(/-/g, "").slice(2) : "27") + "-" + (roomId ? roomId.split("-")[1] : "");
+  var checkOutDate = checkInDate ? addDays(checkInDate, 1) : "";
+
+  var html = "<table class='agh-form-table'>" +
+    "<tr><th colspan='4' class='agh-form-title'>Ashish Guest House - Booking Form</th><td class='agh-label'>Reg. No.</td><td>" + regNo + "</td></tr>" +
+    "<tr><td class='agh-label'>Name</td><td colspan='2'>" + (guestInfo || "") + "</td><td class='agh-label'>Age: &nbsp;&nbsp;&nbsp;&nbsp;</td><td class='agh-label'>Room No.</td><td>" + rmLabel + "</td></tr>" +
+    "<tr><td class='agh-label'>Check-In</td><td>Date: " + (checkInDate || "") + "</td><td colspan='2'>Time: 12:00 PM</td><td class='agh-label'>Purpose of Visit</td><td></td></tr>" +
+    "<tr><td class='agh-label'>Mode of Arrival</td><td></td><td class='agh-label'>Coming From</td><td></td><td class='agh-label'>Going To</td><td></td></tr>" +
+    "<tr><td class='agh-label'>ID Proof (Aadhar No.)</td><td colspan='5'></td></tr>" +
+    "<tr><td class='agh-label'>No. of Guest</td><td>Male: </td><td>Female: </td><td colspan='3'>Children: </td></tr>" +
+    "<tr><td class='agh-label'>Full Address (postal)</td><td colspan='5' style='height:38px;'></td></tr>" +
+    "<tr><td class='agh-label'>Mobile No.</td><td colspan='2'>" + (phone || "") + "</td><td class='agh-label'>Alternate No.</td><td colspan='2'></td></tr>" +
+    "<tr><td class='agh-label'>Amount Paid</td><td>" + (price ? "₹" + price : "") + "</td><td>Online &#9744;<br>Cash &#9744;</td><td class='agh-label'>Staff Signature</td><td class='agh-label'>Guest Signature</td><td></td></tr>" +
+    "<tr><td colspan='6'><strong>Declaration:</strong> I declare that the above information is correct to the best of my knowledge. I shall abide by the rules and regulation of Ashish Guest House.</td></tr>" +
+    "<tr><td class='agh-label'>Check-Out</td><td>Date: " + checkOutDate + "</td><td colspan='2'>Time: 11:00 AM</td><td class='agh-label'>Guest Signature</td><td></td></tr>" +
+  "</table>";
+
+  document.getElementById("printableBookingForm").innerHTML = html;
+  document.getElementById("confirmFormModal").classList.remove("hidden");
+}
+
+function closeConfirmationForm() {
+  document.getElementById("confirmFormModal").classList.add("hidden");
 }

@@ -22,7 +22,7 @@
         </button>
         <button class="role-btn admin-btn" onclick="showAdminPinBox()">
           <span class="role-title">Admin</span>
-          <span class="role-desc">Manage blocks, quotes, demand tips &amp; rentals</span>
+          <span class="role-desc">Manage blocks, quotes, demand tips, reports &amp; rentals</span>
         </button>
       </div>
 
@@ -51,16 +51,22 @@
     </header>
 
     <main class="container">
+      <!-- CHECK-IN / CHECK-OUT NOTICE (ABOVE DATE RANGE) -->
+      <div class="checkin-notice">
+        <div><strong>Check-in:</strong> 12:00 PM &middot; <strong>Check-out:</strong> 11:00 AM</div>
+        <div class="checkin-sub">Early check-in &amp; late check-out are subject to availability. Extra mattress: <strong>&#8377;300</strong>.</div>
+      </div>
+
       <!-- SINGLE UNIFIED DATE RANGE & GUEST COUNT -->
       <section class="filter-card">
         <div class="filter-grid">
           <div class="field">
             <label for="checkIn">Check-in</label>
-            <input type="date" id="checkIn" min="2026-12-30" max="2027-12-31" value="2026-12-30" onchange="syncCheckOutMin()">
+            <input type="date" id="checkIn" min="2026-12-20" max="2027-12-31" value="2026-12-30" onchange="syncCheckOutMin()">
           </div>
           <div class="field">
             <label for="checkOut">Check-out</label>
-            <input type="date" id="checkOut" min="2026-12-31" max="2027-12-31" value="2026-12-31">
+            <input type="date" id="checkOut" min="2026-12-21" max="2027-12-31" value="2026-12-31">
           </div>
         </div>
         <div class="filter-grid">
@@ -99,12 +105,13 @@
         </div>
       </section>
 
-      <!-- PROPERTY TABS (PLUS RENTALS FOR ADMIN) -->
+      <!-- PROPERTY TABS (PLUS RENTALS & REPORTS FOR ADMIN) -->
       <nav class="tabs">
         <button class="tab-btn active" id="tabAll" onclick="setTab('ALL')">All Rooms</button>
         <button class="tab-btn" id="tabGV" onclick="setTab('GV')">Goverdhan Vilas</button>
         <button class="tab-btn" id="tabUP" onclick="setTab('UP')">Udaipole</button>
         <button class="tab-btn hidden" id="tabRentals" onclick="setTab('RENTALS')">Rentals</button>
+        <button class="tab-btn hidden" id="tabReports" onclick="setTab('REPORTS')">Reports</button>
       </nav>
 
       <!-- STATS BAR -->
@@ -116,14 +123,25 @@
       <!-- ADMIN RENTALS GRID -->
       <section id="rentalsContainer" class="hidden"></section>
 
-      <!-- HOUSE RULES -->
+      <!-- ADMIN REPORTS MODULE -->
+      <section id="reportsContainer" class="hidden">
+        <div class="report-filters">
+          <button class="tab-btn active" id="repYesterday" onclick="loadReport('yesterday')">Yesterday</button>
+          <button class="tab-btn" id="repToday" onclick="loadReport('today')">Today</button>
+          <button class="tab-btn" id="repLastWeek" onclick="loadReport('lastWeek')">Last 7 Days</button>
+          <button class="tab-btn" id="repNextWeek" onclick="loadReport('nextWeek')">Next 7 Days</button>
+        </div>
+        <div id="reportSummary" class="stats-bar"></div>
+        <div id="reportList" class="report-list"></div>
+      </section>
+
+      <!-- HOUSE RULES & BOOKING POLICY -->
       <section class="rules-card">
         <h3>House Rules &amp; Booking Policy</h3>
         <ul>
-          <li>Check-in: 12:00 PM &middot; Check-out: 11:00 AM</li>
           <li>50% advance payment is required to block/confirm a room.</li>
-          <li>Children above 10 years are counted as 1 person (separate bed arrangement).</li>
-          <li>Valid government photo ID required at check-in for all guests.</li>
+          <li>Extra mattress is available at <strong>&#8377;300</strong> per mattress.</li>
+          <li><strong>No alcohol and no smoking</strong> allowed inside the guest house premises.</li>
         </ul>
       </section>
     </main>
@@ -139,7 +157,7 @@
       <div class="modal-body">
         <div class="prefill-box" id="modalPrefillSummary"></div>
 
-        <!-- 2027 DEMAND / CALENDAR TOOLTIP -->
+        <!-- 2027 DEMAND + 1-DAY PRIOR + INVENTORY TOOLTIP -->
         <div id="demandTooltip" class="demand-tooltip hidden"></div>
 
         <div class="field">
@@ -162,13 +180,35 @@
         </div>
 
         <div class="modal-actions">
-          <button class="btn-secondary" onclick="blockRoomOnly()">Block Only (Local)</button>
-          <button class="btn-whatsapp" onclick="blockAndSendWhatsApp()">Block &amp; Send WhatsApp</button>
+          <button class="btn-secondary" onclick="blockRoomOnly()">Block Only</button>
+          <button class="btn-whatsapp" onclick="blockAndSendWhatsApp()">Block &amp; WhatsApp</button>
         </div>
+        <button class="btn-primary" style="margin-top:8px;" onclick="openConfirmationFormFromModal()">View / Print Booking Form</button>
         <button id="unblockBtn" class="btn-danger hidden" onclick="unblockCurrentRoom()">Release / Unblock Room</button>
       </div>
     </div>
   </div>
+
+  <!-- 4. CUSTOMER CONFIRMATION FORM MODAL (MATCHES ATTACHED HOTEL DESIGN) -->
+  <div id="confirmFormModal" class="modal-overlay hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-header no-print">
+        <h3>Customer Booking Form</h3>
+        <button class="close-btn" onclick="closeConfirmationForm()">&times;</button>
+      </div>
+      <div id="printableBookingForm" class="booking-form-sheet"></div>
+      <div class="modal-actions no-print" style="margin-top:12px;">
+        <button class="btn-secondary" onclick="closeConfirmationForm()">Close</button>
+        <button class="btn-primary" onclick="window.print()">Print / Save PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALWAYS-VISIBLE FOOTER -->
+  <footer class="app-footer no-print">
+    <span>ashishguesthouse.vercel.app</span> &middot;
+    <a href="tel:+918955245078">+91 89552 45078</a>
+  </footer>
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -176,5 +216,3 @@
   <script src="app.js"></script>
 </body>
 </html>
-
-  
