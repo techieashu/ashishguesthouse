@@ -101,15 +101,15 @@
         <div class="filter-grid" style="grid-template-columns: 1fr 1fr 1fr;">
           <div class="field">
             <label for="numRooms">Rooms</label>
-            <input type="number" id="numRooms" min="1" max="25" value="1" inputmode="numeric">
+            <input type="number" id="numRooms" min="1" max="25" value="1" inputmode="numeric" onchange="enforceGuestRoomLogic()" oninput="enforceGuestRoomLogic()">
           </div>
           <div class="field">
             <label for="adults">Adults</label>
-            <input type="number" id="adults" min="1" max="100" value="2" inputmode="numeric">
+            <input type="number" id="adults" min="1" max="100" value="2" inputmode="numeric" onchange="enforceGuestRoomLogic()" oninput="enforceGuestRoomLogic()">
           </div>
           <div class="field">
             <label for="children10">Child (&gt;10y)</label>
-            <input type="number" id="children10" min="0" max="50" value="0" inputmode="numeric">
+            <input type="number" id="children10" min="0" max="50" value="0" inputmode="numeric" onchange="enforceGuestRoomLogic()" oninput="enforceGuestRoomLogic()">
           </div>
         </div>
 
@@ -143,7 +143,7 @@
         <div id="multiSelectText"><strong>0</strong> room(s) selected</div>
         <div style="display:flex;gap:8px;">
           <button class="btn-secondary" style="width:auto;padding:8px 10px;" onclick="clearSelectedRooms()">Clear</button>
-          <button class="btn-whatsapp" style="width:auto;padding:8px 14px;" onclick="openMultiRoomBlockModal()">Block &amp; Quote Selected</button>
+          <button id="multiSelectActionBtn" class="btn-whatsapp" style="width:auto;padding:8px 14px;" onclick="handleMultiSelectAction()">Block &amp; Quote Selected</button>
         </div>
       </div>
 
@@ -174,7 +174,7 @@
       </div><!-- /mainControlsWrap -->
 
       <!-- HOUSE RULES & BOOKING POLICY -->
-      <section class="rules-card">
+      <section id="houseRulesCard" class="rules-card">
         <h3>House Rules &amp; Booking Policy</h3>
         <ul>
           <li>50% advance payment is required to block/confirm a room (or 100% / custom % if opted).</li>
@@ -278,7 +278,7 @@
 
   <!-- ALWAYS-VISIBLE FOOTER -->
   <footer class="app-footer no-print">
-    <span>ashishguesthouse.vercel.app</span> &middot;
+    <a href="https://ashishguesthouse.in/" target="_blank">ashishguesthouse.in</a> &middot;
     <a href="tel:+918955245078">+91 89552 45078</a>
   </footer>
 
