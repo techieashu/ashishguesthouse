@@ -161,34 +161,41 @@ function openApp() {
   var enquiriesTab = document.getElementById("tabEnquiries");
   var rentalsTab = document.getElementById("tabRentals");
   var reportsTab = document.getElementById("tabReports");
+  var analyticsTab = document.getElementById("tabAnalytics");
   var occupiedWrap = document.getElementById("adminShowOccupiedWrap");
   var todayCheckinsSec = document.getElementById("todayCheckinsSection");
   var mainControlsWrap = document.getElementById("mainControlsWrap");
   document.getElementById("showOccupied").checked = false;
 
   if (currentRole === "admin") {
+    document.getElementById("appShell").classList.add("admin-mode");
     badge.textContent = "Admin Mode (Live Sync)";
     if (enquiriesTab) enquiriesTab.classList.remove("hidden");
     rentalsTab.classList.remove("hidden");
     reportsTab.classList.remove("hidden");
+    if (analyticsTab) analyticsTab.classList.remove("hidden");
     occupiedWrap.classList.remove("hidden");
     todayCheckinsSec.classList.remove("hidden");
     mainControlsWrap.classList.remove("hidden");
     if (document.getElementById("houseRulesCard")) document.getElementById("houseRulesCard").classList.add("hidden");
   } else if (currentRole === "staff") {
+    document.getElementById("appShell").classList.remove("admin-mode");
     badge.textContent = "Staff View (Yesterday / Today / Tomorrow)";
     if (enquiriesTab) enquiriesTab.classList.add("hidden");
     rentalsTab.classList.add("hidden");
     reportsTab.classList.add("hidden");
+    if (analyticsTab) analyticsTab.classList.add("hidden");
     occupiedWrap.classList.add("hidden");
     todayCheckinsSec.classList.remove("hidden");
     mainControlsWrap.classList.add("hidden");
     if (document.getElementById("houseRulesCard")) document.getElementById("houseRulesCard").classList.add("hidden");
   } else {
+    document.getElementById("appShell").classList.remove("admin-mode");
     badge.textContent = "Customer View";
     if (enquiriesTab) enquiriesTab.classList.add("hidden");
     rentalsTab.classList.add("hidden");
     reportsTab.classList.add("hidden");
+    if (analyticsTab) analyticsTab.classList.add("hidden");
     occupiedWrap.classList.add("hidden");
     todayCheckinsSec.classList.add("hidden");
     mainControlsWrap.classList.remove("hidden");
@@ -341,7 +348,7 @@ function submitSearch() { syncCheckOutMin(); renderAll(); }
 
 function setTab(tab) {
   currentTab = tab;
-  var ids = ["tabAll", "tabGV", "tabUP", "tabEnquiries", "tabRentals", "tabReports"];
+  var ids = ["tabAll", "tabGV", "tabUP", "tabEnquiries", "tabRentals", "tabReports", "tabAnalytics"];
   for (var i = 0; i < ids.length; i++) document.getElementById(ids[i]).classList.remove("active");
   if (tab === "ALL") document.getElementById("tabAll").classList.add("active");
   if (tab === "GV") document.getElementById("tabGV").classList.add("active");
@@ -349,6 +356,7 @@ function setTab(tab) {
   if (tab === "ENQUIRIES" && document.getElementById("tabEnquiries")) document.getElementById("tabEnquiries").classList.add("active");
   if (tab === "RENTALS") document.getElementById("tabRentals").classList.add("active");
   if (tab === "REPORTS") document.getElementById("tabReports").classList.add("active");
+  if (tab === "ANALYTICS" && document.getElementById("tabAnalytics")) document.getElementById("tabAnalytics").classList.add("active");
   renderAll();
 }
 
@@ -513,17 +521,20 @@ function renderAll() {
   var enquiriesContainer = document.getElementById("enquiriesContainer");
   var rentalsContainer = document.getElementById("rentalsContainer");
   var reportsContainer = document.getElementById("reportsContainer");
+  var analyticsContainer = document.getElementById("analyticsContainer");
   var statsBar = document.getElementById("statsBar");
 
   roomsContainer.classList.add("hidden");
   if (enquiriesContainer) enquiriesContainer.classList.add("hidden");
   rentalsContainer.classList.add("hidden");
   reportsContainer.classList.add("hidden");
+  if (analyticsContainer) analyticsContainer.classList.add("hidden");
   statsBar.classList.add("hidden");
 
   if (currentTab === "ENQUIRIES" && currentRole === "admin") { if (enquiriesContainer) enquiriesContainer.classList.remove("hidden"); renderPendingEnquiries(); return; }
   if (currentTab === "RENTALS" && currentRole === "admin") { rentalsContainer.classList.remove("hidden"); renderRentalsCalendar(); return; }
   if (currentTab === "REPORTS" && currentRole === "admin") { reportsContainer.classList.remove("hidden"); loadReport("today"); return; }
+  if (currentTab === "ANALYTICS" && currentRole === "admin") { if (analyticsContainer) analyticsContainer.classList.remove("hidden"); renderAnalytics(); return; }
 
   roomsContainer.classList.remove("hidden");
   statsBar.classList.remove("hidden");
@@ -1391,4 +1402,104 @@ function saveEditedBooking() {
   closeConfirmationForm();
   renderAll();
   if (currentTab === "REPORTS") loadReport("nextWeek");
+}
+
+/* ADMIN ANALYTICS DATA (April 2023 - April 2026) */
+var INCOME_EXP_DATA = {"UP": [{"month": "April 2023", "direct": 0, "online": 0, "rent": 0, "income": 0, "exp": 85500, "profit": -85500}, {"month": "May 2023", "direct": 0, "online": 0, "rent": 6500, "income": 6500, "exp": 14866, "profit": -8366}, {"month": "June 2023", "direct": 0, "online": 0, "rent": 6500, "income": 6500, "exp": 12000, "profit": -5500}, {"month": "July 2023", "direct": 0, "online": 0, "rent": 6500, "income": 6500, "exp": 17681, "profit": -11181}, {"month": "August 2023", "direct": 0, "online": 0, "rent": 6500, "income": 6500, "exp": 12000, "profit": -5500}, {"month": "September 2023", "direct": 0, "online": 0, "rent": 6500, "income": 6500, "exp": 24564, "profit": -18064}, {"month": "October 2023", "direct": 0, "online": 0, "rent": 6500, "income": 6500, "exp": 12000, "profit": -5500}, {"month": "November 2023", "direct": 16400, "online": 48124, "rent": 6500, "income": 71024, "exp": 56148, "profit": 14876}, {"month": "December 2023", "direct": 44600, "online": 11695, "rent": 6500, "income": 51100, "exp": 17500, "profit": 33600}, {"month": "January 2024", "direct": 35700, "online": 5774, "rent": 6500, "income": 42200, "exp": 16328, "profit": 25872}, {"month": "February 2024", "direct": 29850, "online": 5889, "rent": 6500, "income": 36350, "exp": 12000, "profit": 24350}, {"month": "March 2024", "direct": 60950, "online": 16924, "rent": 14500, "income": 75450, "exp": 18308, "profit": 57142}, {"month": "April 2024", "direct": 19750, "online": 6376, "rent": 16500, "income": 36250, "exp": 13000, "profit": 23250}, {"month": "May 2024", "direct": 29100, "online": 7177, "rent": 42000, "income": 71100, "exp": 18843, "profit": 52257}, {"month": "June 2024", "direct": 29950, "online": 513, "rent": 28000, "income": 57950, "exp": 13000, "profit": 44950}, {"month": "July 2024", "direct": 43800, "online": 1600, "rent": 48000, "income": 91800, "exp": 25581, "profit": 66219}, {"month": "Aug. 24", "direct": 27020, "online": 7030, "rent": 23000, "income": 57050, "exp": 15156, "profit": 41894}, {"month": "Sep. 24", "direct": 29280, "online": 0, "rent": 53500, "income": 82780, "exp": 31445, "profit": 51335}, {"month": "Oct. 24", "direct": 23472, "online": 3309, "rent": 29500, "income": 56281, "exp": 17267, "profit": 39014}, {"month": "Nov. 24", "direct": 141950, "online": 16777, "rent": 29500, "income": 188227, "exp": 25342, "profit": 162885}, {"month": "Dec. 24", "direct": 106750, "online": 13802, "rent": 13000, "income": 133552, "exp": 15722, "profit": 117830}, {"month": "Jan. 25", "direct": 47344, "online": 1684, "rent": 6500, "income": 55528, "exp": 15755, "profit": 39773}, {"month": "Feb. 25", "direct": 52250, "online": 10609, "rent": 14000, "income": 76859, "exp": 17411, "profit": 59448}, {"month": "Mar. 25", "direct": 16100, "online": 0, "rent": 14000, "income": 30100, "exp": 16639, "profit": 13461}, {"month": "Apr. 25", "direct": 29600, "online": 752, "rent": 14000, "income": 44352, "exp": 116403, "profit": -72051}, {"month": "May. 25", "direct": 34834, "online": 0, "rent": 24000, "income": 58834, "exp": 18087, "profit": 40747}, {"month": "Jun. 25", "direct": 54400, "online": 784, "rent": 21250, "income": 76434, "exp": 16596, "profit": 59838}, {"month": "Jul. 25", "direct": 28100, "online": 784, "rent": 20500, "income": 49384, "exp": 18321, "profit": 31063}, {"month": "Aug. 25", "direct": 81200, "online": 1965, "rent": 31000, "income": 114165, "exp": 15000, "profit": 99165}, {"month": "Sep. 25", "direct": 35200, "online": 400, "rent": 31500, "income": 67100, "exp": 16087, "profit": 51013}, {"month": "Oct. 25", "direct": 90350, "online": 4580, "rent": 24000, "income": 118930, "exp": 21000, "profit": 97930}, {"month": "Nov. 25", "direct": 48300, "online": 0, "rent": 13000, "income": 61300, "exp": 30000, "profit": 31300}, {"month": "Dec. 25", "direct": 167100, "online": 0, "rent": 13000, "income": 180100, "exp": 30000, "profit": 150100}, {"month": "Jan. 26", "direct": 116250, "online": 0, "rent": 0, "income": 116250, "exp": 0, "profit": 116250}, {"month": "Feb. 26", "direct": 42050, "online": 0, "rent": 0, "income": 42050, "exp": 0, "profit": 42050}, {"month": "Mar. 26", "direct": 142440, "online": 0, "rent": 0, "income": 142440, "exp": 0, "profit": 142440}, {"month": "Apr. 26", "direct": 0, "online": 0, "rent": 0, "income": 0, "exp": 0, "profit": 0}], "GV": [{"month": "April 2023", "direct": 0, "online": 0, "rent": 0, "income": 0, "exp": 0, "profit": 0}, {"month": "May 2023", "direct": 0, "online": 0, "rent": 0, "income": 0, "exp": 0, "profit": 0}, {"month": "June 2023", "direct": 19350, "online": 0, "rent": 0, "income": 19350, "exp": 19514, "profit": -164}, {"month": "July 2023", "direct": 5650, "online": 0, "rent": 68865, "income": 74515, "exp": 13000, "profit": 61515}, {"month": "August 2023", "direct": 21600, "online": 0, "rent": 73500, "income": 95100, "exp": 25472, "profit": 69628}, {"month": "September 2023", "direct": 6250, "online": 0, "rent": 73300, "income": 79550, "exp": 13000, "profit": 66550}, {"month": "October 2023", "direct": 10550, "online": 0, "rent": 81500, "income": 92050, "exp": 22599, "profit": 69451}, {"month": "November 2023", "direct": 34000, "online": 13107, "rent": 58800, "income": 105907, "exp": 13000, "profit": 92907}, {"month": "December 2023", "direct": 53800, "online": 14272, "rent": 56500, "income": 124572, "exp": 43761, "profit": 80811}, {"month": "January 2024", "direct": 39343, "online": 8302, "rent": 58000, "income": 105645, "exp": 13000, "profit": 92645}, {"month": "February 2024", "direct": 5150, "online": 4405, "rent": 42800, "income": 52355, "exp": 18320, "profit": 34035}, {"month": "March 2024", "direct": 3350, "online": 7903, "rent": 50600, "income": 61853, "exp": 63000, "profit": -1147}, {"month": "April 2024", "direct": 14500, "online": 2500, "rent": 49575, "income": 66575, "exp": 20617, "profit": 45958}, {"month": "May 2024", "direct": 18400, "online": 0, "rent": 52000, "income": 70400, "exp": 13000, "profit": 57400}, {"month": "June 2024", "direct": 13400, "online": 1169, "rent": 52300, "income": 66869, "exp": 20966, "profit": 45903}, {"month": "July 2024", "direct": 33375, "online": 0, "rent": 59000, "income": 92375, "exp": 13000, "profit": 79375}, {"month": "Aug. 24", "direct": 21282, "online": 989, "rent": 86500, "income": 108771, "exp": 24296, "profit": 84475}, {"month": "Sep. 24", "direct": 14000, "online": 1637, "rent": 72500, "income": 88137, "exp": 17000, "profit": 71137}, {"month": "Oct. 24", "direct": 13050, "online": 0, "rent": 76000, "income": 89050, "exp": 26984, "profit": 62066}, {"month": "Nov. 24", "direct": 27200, "online": 1602, "rent": 83000, "income": 111802, "exp": 14000, "profit": 97802}, {"month": "Dec. 24", "direct": 79325, "online": 1950, "rent": 72657, "income": 153932, "exp": 25741, "profit": 128191}, {"month": "Jan. 25", "direct": 39430, "online": 1183, "rent": 52500, "income": 93113, "exp": 23654, "profit": 69459}, {"month": "Feb. 25", "direct": 77000, "online": 14204, "rent": 48000, "income": 139204, "exp": 19022, "profit": 120182}, {"month": "Mar. 25", "direct": 14100, "online": 3520, "rent": 55500, "income": 73120, "exp": 19475, "profit": 53645}, {"month": "Apr. 25", "direct": 13850, "online": 0, "rent": 54500, "income": 68350, "exp": 20239, "profit": 48111}, {"month": "May. 25", "direct": 30700, "online": 347, "rent": 73300, "income": 104347, "exp": 21826, "profit": 82521}, {"month": "Jun. 25", "direct": 11900, "online": 0, "rent": 90300, "income": 102200, "exp": 31226, "profit": 70974}, {"month": "Jul. 25", "direct": 9350, "online": 0, "rent": 87000, "income": 96350, "exp": 22704, "profit": 73646}, {"month": "Aug. 25", "direct": 19550, "online": 2086, "rent": 79500, "income": 101136, "exp": 16000, "profit": 85136}, {"month": "Sep. 25", "direct": 18150, "online": 698, "rent": 67000, "income": 85848, "exp": 27417, "profit": 58431}, {"month": "Oct. 25", "direct": 83900, "online": 7575, "rent": 52500, "income": 143975, "exp": 45000, "profit": 98975}, {"month": "Nov. 25", "direct": 20300, "online": 0, "rent": 61000, "income": 81300, "exp": 17000, "profit": 64300}, {"month": "Dec. 25", "direct": 113400, "online": 0, "rent": 76500, "income": 189900, "exp": 0, "profit": 189900}, {"month": "Jan. 26", "direct": 0, "online": 0, "rent": 0, "income": 0, "exp": 0, "profit": 0}, {"month": "Feb. 26", "direct": 0, "online": 0, "rent": 0, "income": 0, "exp": 0, "profit": 0}, {"month": "Mar. 26", "direct": 0, "online": 0, "rent": 0, "income": 0, "exp": 0, "profit": 0}, {"month": "Apr. 26", "direct": 0, "online": 0, "rent": 0, "income": 0, "exp": 0, "profit": 0}]};
+
+var currentAnalyticsProp = "ALL";
+
+function formatINR(num) {
+  var n = Math.round(num || 0);
+  var sign = n < 0 ? "-" : "";
+  return sign + "₹" + Math.abs(n).toLocaleString("en-IN");
+}
+
+function setAnalyticsProp(prop) {
+  currentAnalyticsProp = prop;
+  var ids = ["anAll", "anGV", "anUP"];
+  for (var i = 0; i < ids.length; i++) {
+    var el = document.getElementById(ids[i]);
+    if (el) el.classList.remove("active");
+  }
+  if (prop === "ALL" && document.getElementById("anAll")) document.getElementById("anAll").classList.add("active");
+  if (prop === "GV" && document.getElementById("anGV")) document.getElementById("anGV").classList.add("active");
+  if (prop === "UP" && document.getElementById("anUP")) document.getElementById("anUP").classList.add("active");
+  renderAnalytics();
+}
+
+function renderAnalytics() {
+  var kpiEl = document.getElementById("analyticsKpis");
+  var chartEl = document.getElementById("analyticsChart");
+  var tableEl = document.getElementById("analyticsTableWrap");
+  if (!kpiEl || !chartEl || !tableEl) return;
+
+  var rows = [];
+  if (currentAnalyticsProp === "GV") rows = INCOME_EXP_DATA.GV.slice();
+  else if (currentAnalyticsProp === "UP") rows = INCOME_EXP_DATA.UP.slice();
+  else {
+    var len = Math.max(INCOME_EXP_DATA.GV.length, INCOME_EXP_DATA.UP.length);
+    for (var i = 0; i < len; i++) {
+      var g = INCOME_EXP_DATA.GV[i] || { month: "", direct: 0, online: 0, rent: 0, income: 0, exp: 0, profit: 0 };
+      var u = INCOME_EXP_DATA.UP[i] || { month: "", direct: 0, online: 0, rent: 0, income: 0, exp: 0, profit: 0 };
+      rows.push({
+        month: g.month || u.month,
+        direct: g.direct + u.direct,
+        online: g.online + u.online,
+        rent: g.rent + u.rent,
+        income: g.income + u.income,
+        exp: g.exp + u.exp,
+        profit: g.profit + u.profit
+      });
+    }
+  }
+
+  var totInc = 0, totExp = 0, totProf = 0, nonZeroMonths = 0;
+  for (var j = 0; j < rows.length; j++) {
+    totInc += rows[j].income;
+    totExp += rows[j].exp;
+    totProf += rows[j].profit;
+    if (rows[j].income > 0 || rows[j].exp > 0) nonZeroMonths++;
+  }
+  var margin = totInc > 0 ? ((totProf / totInc) * 100).toFixed(1) : "0.0";
+  var avgProf = nonZeroMonths > 0 ? Math.round(totProf / nonZeroMonths) : 0;
+
+  kpiEl.innerHTML =
+    "<div class='kpi-card'><div class='kpi-label'>Total Income</div><div class='kpi-val'>" + formatINR(totInc) + "</div></div>" +
+    "<div class='kpi-card'><div class='kpi-label'>Total Expenses</div><div class='kpi-val exp'>" + formatINR(totExp) + "</div></div>" +
+    "<div class='kpi-card'><div class='kpi-label'>Net Profit</div><div class='kpi-val profit'>" + formatINR(totProf) + "</div></div>" +
+    "<div class='kpi-card'><div class='kpi-label'>Margin / Avg Profit</div><div class='kpi-val'>" + margin + "% <span style='font-size:11px;color:#64748b;font-weight:600;'>(" + formatINR(avgProf) + "/mo)</span></div></div>";
+
+  // Bar chart for last 12 active months
+  var activeRows = rows.filter(function(r) { return r.income > 0 || r.exp > 0; }).slice(-12);
+  var maxInc = 1;
+  for (var m = 0; m < activeRows.length; m++) {
+    if (activeRows[m].income > maxInc) maxInc = activeRows[m].income;
+  }
+  var chartHtml = "<div style='font-size:12px;font-weight:700;color:#0f172a;margin-bottom:8px;'>Last 12 Active Months (Income Bar)</div>";
+  for (var c = 0; c < activeRows.length; c++) {
+    var rr = activeRows[c];
+    var pct = Math.max(2, Math.round((rr.income / maxInc) * 100));
+    chartHtml += "<div class='an-bar-row'>" +
+      "<div>" + rr.month + "</div>" +
+      "<div class='an-bar-track'><div class='an-bar-fill' style='width:" + pct + "%;'></div></div>" +
+      "<div style='text-align:right;font-weight:700;'>" + formatINR(rr.income) + "</div>" +
+    "</div>";
+  }
+  chartEl.innerHTML = chartHtml;
+
+  // Monthly Breakdown Table (latest first)
+  var tbl = "<table class='an-table'><thead><tr>" +
+    "<th>Month</th><th>Direct</th><th>Online</th><th>Rent</th><th>Income</th><th>Expenses</th><th>Profit</th>" +
+    "</tr></thead><tbody>";
+  for (var t = rows.length - 1; t >= 0; t--) {
+    var x = rows[t];
+    if (x.income === 0 && x.exp === 0) continue;
+    var profColor = x.profit < 0 ? "color:#dc2626;" : "color:#16a34a;";
+    tbl += "<tr><td>" + x.month + "</td><td>" + formatINR(x.direct) + "</td><td>" + formatINR(x.online) + "</td>" +
+      "<td>" + formatINR(x.rent) + "</td><td style='font-weight:700;'>" + formatINR(x.income) + "</td>" +
+      "<td>" + formatINR(x.exp) + "</td><td style='font-weight:700;" + profColor + "'>" + formatINR(x.profit) + "</td></tr>";
+  }
+  tbl += "</tbody></table>";
+  tableEl.innerHTML = tbl;
 }
