@@ -479,3 +479,120 @@ body {
   margin-top: 0;
   white-space: nowrap;
 }
+
+/* ADMIN COMPRESSED TABLET VIEW (HALF-HEIGHT IMAGES & 4 ROOMS PER ROW ON 13" TABLETS) */
+#appShell.admin-mode .container {
+  max-width: 1280px;
+}
+#appShell.admin-mode .room-img-wrap {
+  height: 85px;
+}
+#appShell.admin-mode .room-body {
+  padding: 8px 10px;
+  gap: 5px;
+}
+#appShell.admin-mode .room-title {
+  font-size: 14px;
+}
+#appShell.admin-mode .badge {
+  padding: 2px 6px;
+  font-size: 10px;
+}
+#appShell.admin-mode .room-price-row {
+  padding: 4px 6px;
+}
+#appShell.admin-mode .btn-primary {
+  padding: 8px 10px;
+  font-size: 12px;
+}
+@media (min-width: 900px) {
+  #appShell.admin-mode .rooms-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+}
+
+/* ANALYTICS SECTION */
+.analytics-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+@media (min-width: 700px) {
+  .analytics-kpi-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+.kpi-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+.kpi-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+}
+.kpi-val {
+  font-size: 18px;
+  font-weight: 800;
+  color: #0f172a;
+  margin-top: 4px;
+}
+.kpi-val.profit { color: #16a34a; }
+.kpi-val.exp { color: #dc2626; }
+.analytics-chart-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+.an-bar-row {
+  display: grid;
+  grid-template-columns: 76px 1fr 78px;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  margin-bottom: 6px;
+}
+.an-bar-track {
+  background: #f1f5f9;
+  border-radius: 6px;
+  height: 14px;
+  overflow: hidden;
+  display: flex;
+}
+.an-bar-fill {
+  height: 100%;
+  background: #1e3a8a;
+}
+.an-bar-fill.profit {
+  background: #16a34a;
+}
+.an-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  background: #fff;
+}
+.an-table th, .an-table td {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 7px 8px;
+  text-align: right;
+  white-space: nowrap;
+}
+.an-table th:first-child, .an-table td:first-child {
+  text-align: left;
+  font-weight: 700;
+}
+.an-table th {
+  background: #f8fafc;
+  color: #475569;
+  font-size: 11px;
+  text-transform: uppercase;
+}
