@@ -265,9 +265,10 @@
         <button class="btn-whatsapp" style="background:#0d9488;" onclick="sendBookingFormWhatsApp('staff')">WhatsApp Staff Entry</button>
       </div>
       <div class="modal-actions no-print" style="margin-top:8px;">
+        <button class="btn-secondary" onclick="openEditFromForm()">Edit Booking</button>
         <button class="btn-danger" style="margin-top:0;" onclick="promptCancelBookingFromForm()">Cancel / Delete</button>
-        <button class="btn-primary" onclick="window.print()">Print / Save PDF</button>
       </div>
+      <button class="btn-primary no-print" style="margin-top:8px;" onclick="window.print()">Print / Save PDF</button>
       <button class="btn-secondary no-print" style="margin-top:8px;" onclick="closeConfirmationForm()">Close</button>
     </div>
   </div>
@@ -288,6 +289,55 @@
         <div class="modal-actions">
           <button class="btn-secondary" onclick="closeCancelModal()">Keep Booking</button>
           <button id="confirmCancelBtn" class="btn-danger btn-disabled" style="margin-top:0;" disabled onclick="executeCancelBooking()">Delete Booking</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. ADMIN EDIT BOOKING MODAL (DATES, ROOMS, GUEST, MOBILE, PRICE) -->
+  <div id="editBookingModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Edit Booking Details</h3>
+        <button class="close-btn" onclick="closeEditBookingModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="prefill-box" id="editOldSummary"></div>
+        <div class="filter-grid">
+          <div class="field">
+            <label for="editCheckIn">Check-in</label>
+            <input type="date" id="editCheckIn" min="2026-12-20" max="2027-12-31">
+          </div>
+          <div class="field">
+            <label for="editCheckOut">Check-out</label>
+            <input type="date" id="editCheckOut" min="2026-12-21" max="2027-12-31">
+          </div>
+        </div>
+        <div class="field">
+          <label for="editRoomIds">Room(s) (comma-separated, e.g. GV-101, UP-203)</label>
+          <input type="text" id="editRoomIds" placeholder="e.g. GV-101">
+        </div>
+        <div class="field">
+          <label for="editGuestName">Guest Name</label>
+          <input type="text" id="editGuestName" placeholder="Guest Name">
+        </div>
+        <div class="field">
+          <label for="editGuestPhone">Mobile Number</label>
+          <input type="tel" id="editGuestPhone" placeholder="10-digit mobile">
+        </div>
+        <div class="filter-grid">
+          <div class="field">
+            <label for="editTotalPrice">Total Price (₹)</label>
+            <input type="number" id="editTotalPrice" placeholder="e.g. 3600">
+          </div>
+          <div class="field">
+            <label for="editPaidAmt">Paid (₹)</label>
+            <input type="number" id="editPaidAmt" placeholder="e.g. 1800">
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-secondary" onclick="closeEditBookingModal()">Cancel</button>
+          <button class="btn-primary" onclick="saveEditedBooking()">Save Changes</button>
         </div>
       </div>
     </div>
