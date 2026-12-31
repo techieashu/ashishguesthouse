@@ -13,7 +13,8 @@ var currentCheckinsDay = "today";
 var activeModalRoomIds = []; // Supports single OR multi-room selection
 var selectedRoomIds = [];    // Checkboxes on room cards (Admin)
 var paymentPctMode = 50;     // 50, 100, or 'custom'
-var lastReportGroups = [];   // Grouped reservations for search filtering
+var lastReportGroups = [];
+var lastCheckinGroups = [];   // Grouped reservations for search filtering
 var activeCancelTarget = null; // { roomIds, dates, label }
 var cloudBlocks = {};
 
@@ -163,6 +164,7 @@ function openApp() {
     occupiedWrap.classList.remove("hidden");
     todayCheckinsSec.classList.remove("hidden");
     mainControlsWrap.classList.remove("hidden");
+    if (document.getElementById("houseRulesCard")) document.getElementById("houseRulesCard").classList.add("hidden");
   } else if (currentRole === "staff") {
     badge.textContent = "Staff View (Yesterday / Today / Tomorrow)";
     rentalsTab.classList.add("hidden");
@@ -170,6 +172,7 @@ function openApp() {
     occupiedWrap.classList.add("hidden");
     todayCheckinsSec.classList.remove("hidden");
     mainControlsWrap.classList.add("hidden");
+    if (document.getElementById("houseRulesCard")) document.getElementById("houseRulesCard").classList.add("hidden");
   } else {
     badge.textContent = "Customer View";
     rentalsTab.classList.add("hidden");
@@ -177,6 +180,7 @@ function openApp() {
     occupiedWrap.classList.add("hidden");
     todayCheckinsSec.classList.add("hidden");
     mainControlsWrap.classList.remove("hidden");
+    if (document.getElementById("houseRulesCard")) document.getElementById("houseRulesCard").classList.remove("hidden");
     if (currentTab === "RENTALS" || currentTab === "REPORTS") currentTab = "ALL";
   }
   renderAll();
@@ -335,6 +339,51 @@ function setTab(tab) {
   renderAll();
 }
 
+
+/* LOGICAL GUEST & ROOM VALIDATION (#2) */
+function enforceGuestRoomLogic() {
+  var adultsEl = document.getElementById("adults");
+  var childEl = document.getElementById("children10");
+  var roomsEl = document.getElementById("numRooms");
+  if (!adultsEl || !childEl || !roomsEl) return;
+
+  var adults = Math.max(1, parseInt(adultsEl.value, 10) || 1);
+  var children = Math.max(0, parseInt(childEl.value, 10) || 0);
+  var totalGuests = adults + children;
+  var rooms = Math.max(1, parseInt(roomsEl.value, 10) || 1);
+
+  // 1 adult/guest cannot book multiple rooms; cap rooms to total guests
+  if (rooms > totalGuests) {
+    rooms = totalGuests;
+    roomsEl.value = rooms;
+  }
+  roomsEl.max = Math.min(25, totalGuests);
+}
+
+function handleMultiSelectAction() {
+  if (currentRole === "admin") {
+    openMultiRoomBlockModal();
+    return;
+  }
+  // Customer multi-room WhatsApp enquiry
+  if (selectedRoomIds.length === 0) return;
+  var checkIn = document.getElementById("checkIn").value;
+  var checkOut = document.getElementById("checkOut").value;
+  var adults = document.getElementById("adults").value;
+  var children10 = document.getElementById("children10").value;
+  var roomObjs = selectedRoomIds.map(getRoomObj).filter(Boolean);
+  var lines = roomObjs.map(function(rm) {
+    return "• " + rm.label + " (" + rm.propName + " - " + rm.bed + ", " + rm.ac + ")" +
+      (rm.mattress !== "No" ? " [Extra mattress ₹300]" : "");
+  }).join("\n");
+
+  var msg = "Hi Ashish Guest House, I want to enquire about these " + roomObjs.length + " rooms:\n" + lines +
+    "\n• Check-in: " + checkIn + " (12:00 PM)" +
+    "\n• Check-out: " + checkOut + " (11:00 AM)" +
+    "\n• Guests: " + adults + " Adult(s)" + (parseInt(children10, 10) > 0 ? " + " + children10 + " Child(>10 yrs)" : "");
+  window.open("https://wa.me/" + ENQUIRY_WHATSAPP + "?text=" + encodeURIComponent(msg), "_blank");
+}
+
 /* MULTI-ROOM SELECTION (#7) */
 function toggleRoomSelection(roomId) {
   var idx = selectedRoomIds.indexOf(roomId);
@@ -352,7 +401,9 @@ function updateMultiSelectBar() {
   var bar = document.getElementById("multiSelectBar");
   var txt = document.getElementById("multiSelectText");
   if (!bar) return;
-  if (currentRole === "admin" && selectedRoomIds.length > 0 && currentTab !== "RENTALS" && currentTab !== "REPORTS") {
+  if ((currentRole === "admin" || currentRole === "customer") && selectedRoomIds.length > 0 && currentTab !== "RENTALS" && currentTab !== "REPORTS") {
+    var actionBtnEl = document.getElementById("multiSelectActionBtn");
+    if (actionBtnEl) actionBtnEl.textContent = currentRole === "admin" ? "Block & Quote Selected" : "Enquire Selected on WhatsApp";
     bar.classList.remove("hidden");
     txt.innerHTML = "<strong>" + selectedRoomIds.length + "</strong> room(s) selected: " +
       selectedRoomIds.map(function(id) { return id.replace("-", " "); }).join(", ");
@@ -403,11 +454,11 @@ function renderTodayCheckins() {
     return;
   }
 
+  lastCheckinGroups = groups;
   var html = "";
   for (var i = 0; i < groups.length; i++) {
     var g = groups[i];
     var phHtml = g.phone ? "<a href='tel:+91" + g.phone + "'>+91 " + g.phone + "</a>" : "No mobile";
-    var gJson = encodeURIComponent(JSON.stringify(g));
     html += "<div class='checkin-row'>" +
       "<div class='checkin-row-main'>" +
         "<div class='checkin-room'>" + g.roomLabels + "</div>" +
@@ -415,8 +466,8 @@ function renderTodayCheckins() {
         "<div class='checkin-phone'>" + phHtml + "</div>" +
       "</div>" +
       "<div class='checkin-row-actions'>" +
-        "<button class='btn-secondary' onclick=\"openGroupedBookingForm('" + gJson + "')\">Form</button>" +
-        (currentRole === "admin" ? "<button class='btn-danger' onclick=\"openCancelModalFromGroup('" + gJson + "')\">Cancel</button>" : "") +
+        "<button class='btn-secondary' onclick=\"openFormByIndex('checkin'," + i + ")\">Form</button>" +
+        (currentRole === "admin" ? "<button class='btn-danger' onclick=\"openCancelByIndex('checkin'," + i + ")\">Cancel</button>" : "") +
       "</div>" +
     "</div>";
   }
@@ -502,7 +553,7 @@ function renderAll() {
       actionBtn = "<a class='btn-whatsapp' href='https://wa.me/" + ENQUIRY_WHATSAPP + "?text=" + encodeURIComponent(msg) + "' target='_blank'>Enquire on WhatsApp</a>";
     }
 
-    var selectHtml = (currentRole === "admin" && !isBooked)
+    var selectHtml = ((currentRole === "admin" || currentRole === "customer") && !isBooked)
       ? "<label class='select-room-label'><input type='checkbox' " + (isSelected ? "checked" : "") + " onchange=\"toggleRoomSelection('" + rm.id + "')\"> Select</label>"
       : "";
 
@@ -603,16 +654,17 @@ function renderFilteredReports() {
   var html = "";
   for (var r = 0; r < filtered.length; r++) {
     var g = filtered[r];
-    var gJson = encodeURIComponent(JSON.stringify(g));
-    var payInfo = (g.maxPaid || g.maxDue) ? " · Paid: ₹" + g.maxPaid + " / Due: ₹" + g.maxDue : "";
+    var isOta = /\b(mmt|agoda)\b/i.test(g.name + " " + (g.rawNote || ""));
+    var payInfo = isOta ? " · Prepaid (MMT/Agoda)" : ((g.maxPaid || g.maxDue) ? " · Paid: ₹" + g.maxPaid + " / Due: ₹" + g.maxDue : "");
+    var origIdx = lastReportGroups.indexOf(g);
     html += "<div class='report-row'>" +
       "<div class='report-row-info'>" +
         "<div class='report-row-date'>" + g.checkIn + " → " + g.checkOut + " &middot; " + g.roomLabels + "</div>" +
         "<div><strong>" + g.name + "</strong>" + (g.phone ? " · " + g.phone : "") + payInfo + "</div>" +
       "</div>" +
       "<div class='report-row-actions'>" +
-        "<button class='btn-secondary' onclick=\"openGroupedBookingForm('" + gJson + "')\">Booking Form</button>" +
-        "<button class='btn-danger' onclick=\"openCancelModalFromGroup('" + gJson + "')\">Cancel</button>" +
+        "<button class='btn-secondary' onclick=\"openFormByIndex('report'," + origIdx + ")\">Booking Form</button>" +
+        "<button class='btn-danger' onclick=\"openCancelByIndex('report'," + origIdx + ")\">Cancel</button>" +
       "</div></div>";
   }
   listEl.innerHTML = html;
@@ -771,7 +823,7 @@ function blockAndSendWhatsApp() {
   saveCloudBlock(guestName + " (₹" + price + " - Adv ₹" + advance + " pending) | Ph: " + rawPhone);
 
   var roomLines = roomObjs.map(function(rm) {
-    return "• *" + rm.label + "* (" + rm.propName + " - " + rm.bed + ", " + rm.ac + ", " + rm.size + ")\n  Photo: https://ashishguesthouse.vercel.app/" + rm.img;
+    return "• *" + rm.label + "* (" + rm.propName + " - " + rm.bed + ", " + rm.ac + ", " + rm.size + ")\n  Photo: https://ashishguesthouse.in/" + rm.img;
   }).join("\n");
   var hasMattress = roomObjs.some(function(rm) { return rm.mattress !== "No"; });
   var firstProp = roomObjs[0] ? roomObjs[0].prop : "GV";
@@ -900,10 +952,11 @@ function openGroupedBookingForm(gJson) {
 }
 
 function renderBookingForm(g) {
+  var isOtaPrepaid = /\b(mmt|agoda|makemytrip)\b/i.test((g.name || "") + " " + (g.rawNote || ""));
   var totalNum = parseFloat(g.maxTotal) || 0;
-  var paidVal = g.maxPaid ? String(g.maxPaid) : (totalNum > 0 ? String(Math.round(totalNum * 0.5)) : "");
-  var dueVal = g.maxDue ? String(g.maxDue) : (totalNum > 0 ? String(totalNum - Math.round(totalNum * 0.5)) : "");
-  var isOnline = Boolean(g.isOnline || paidVal);
+  var paidVal = isOtaPrepaid ? "Prepaid" : (g.maxPaid ? String(g.maxPaid) : (totalNum > 0 ? String(Math.round(totalNum * 0.5)) : ""));
+  var dueVal = isOtaPrepaid ? "0" : (g.maxDue ? String(g.maxDue) : (totalNum > 0 ? String(totalNum - Math.round(totalNum * 0.5)) : ""));
+  var isOnline = Boolean(isOtaPrepaid || g.isOnline || paidVal);
   var cleanPh = cleanPhoneNumber(g.phone || "");
 
   activeConfirmForm = {
@@ -952,7 +1005,7 @@ function sendBookingFormWhatsApp(target) {
 
   var photoLines = f.roomIds.map(function(id) {
     var rm = getRoomObj(id);
-    return rm ? "  " + rm.label + ": https://ashishguesthouse.vercel.app/" + rm.img : "";
+    return rm ? "  " + rm.label + ": https://ashishguesthouse.in/" + rm.img : "";
   }).filter(Boolean).join("\n");
 
   var msg = "";
@@ -1002,3 +1055,25 @@ function updateBookingFormDue() {
   if (!isNaN(total) && total > 0 && !isNaN(paid)) dueEl.value = Math.max(0, total - paid);
 }
 function closeConfirmationForm() { document.getElementById("confirmFormModal").classList.add("hidden"); }
+
+
+function openFormByIndex(source, idx) {
+  var g = source === "checkin" ? lastCheckinGroups[idx] : lastReportGroups[idx];
+  if (!g) return;
+  var totalCap = 0;
+  for (var i = 0; i < g.roomIds.length; i++) {
+    var rm = getRoomObj(g.roomIds[i]);
+    totalCap += rm ? rm.capacity : 2;
+  }
+  g.totalGuests = totalCap;
+  renderBookingForm(g);
+}
+function openCancelByIndex(source, idx) {
+  var g = source === "checkin" ? lastCheckinGroups[idx] : lastReportGroups[idx];
+  if (!g) return;
+  openCancelModal({
+    roomIds: g.roomIds,
+    dates: g.dates,
+    label: g.name + " · " + g.roomLabels + " (" + g.checkIn + " → " + g.checkOut + ")"
+  });
+}
