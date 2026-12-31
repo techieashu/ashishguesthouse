@@ -480,6 +480,7 @@ function renderTodayCheckins() {
       "</div>" +
       "<div class='checkin-row-actions'>" +
         "<button class='btn-secondary' onclick=\"openFormByIndex('checkin'," + i + ")\">Form</button>" +
+        (currentRole === "admin" ? "<button class='btn-secondary' onclick=\"openEditByIndex('checkin'," + i + ")\">Edit</button>" : "") +
         (currentRole === "admin" ? "<button class='btn-danger' onclick=\"openCancelByIndex('checkin'," + i + ")\">Cancel</button>" : "") +
       "</div>" +
     "</div>";
@@ -691,7 +692,8 @@ function renderFilteredReports() {
         "<div><strong>" + g.name + "</strong>" + (g.phone ? " · " + g.phone : "") + payInfo + "</div>" +
       "</div>" +
       "<div class='report-row-actions'>" +
-        "<button class='btn-secondary' onclick=\"openFormByIndex('report'," + origIdx + ")\">Booking Form</button>" +
+        "<button class='btn-secondary' onclick=\"openFormByIndex('report'," + origIdx + ")\">Form</button>" +
+        "<button class='btn-secondary' onclick=\"openEditByIndex('report'," + origIdx + ")\">Edit</button>" +
         "<button class='btn-danger' onclick=\"openCancelByIndex('report'," + origIdx + ")\">Cancel</button>" +
       "</div></div>";
   }
@@ -1272,4 +1274,112 @@ function deleteEnquiry(enqId) {
   delete cloudEnquiries[enqId];
   enquiriesRef.child(enqId).remove();
   renderPendingEnquiries();
+}
+
+
+/* ADMIN EDIT BOOKING (DATES, ROOMS, GUEST, MOBILE, PRICE) */
+var activeEditTarget = null;
+
+function openEditByIndex(source, idx) {
+  var g = source === "checkin" ? lastCheckinGroups[idx] : lastReportGroups[idx];
+  if (!g) return;
+  openEditBookingModal(g);
+}
+
+function openEditFromForm() {
+  if (!activeConfirmForm || !activeConfirmForm.roomIds) return;
+  openEditBookingModal({
+    name: activeConfirmForm.guestName,
+    phone: activeConfirmForm.phone,
+    roomIds: activeConfirmForm.roomIds,
+    roomLabels: activeConfirmForm.roomLabel,
+    checkIn: activeConfirmForm.checkIn,
+    checkOut: activeConfirmForm.checkOut,
+    dates: activeConfirmForm.dates || getDatesInRange(activeConfirmForm.checkIn, activeConfirmForm.checkOut),
+    maxTotal: parseFloat(activeConfirmForm.price) || 0,
+    maxPaid: parseFloat(activeConfirmForm.paid) || 0,
+    rawNote: ""
+  });
+}
+
+function openEditBookingModal(g) {
+  activeEditTarget = g;
+  document.getElementById("editOldSummary").innerHTML =
+    "<strong>Current:</strong> " + (g.name || "Guest") + " · " + (g.roomLabels || g.roomIds.join(", ")) +
+    " (" + g.checkIn + " → " + g.checkOut + ")";
+  document.getElementById("editCheckIn").value = g.checkIn || "";
+  document.getElementById("editCheckOut").value = g.checkOut || "";
+  document.getElementById("editRoomIds").value = (g.roomIds || []).join(", ");
+  document.getElementById("editGuestName").value = g.name || "";
+  document.getElementById("editGuestPhone").value = cleanPhoneNumber(g.phone || "");
+  document.getElementById("editTotalPrice").value = g.maxTotal || "";
+  document.getElementById("editPaidAmt").value = g.maxPaid || "";
+  document.getElementById("editBookingModal").classList.remove("hidden");
+}
+
+function closeEditBookingModal() {
+  document.getElementById("editBookingModal").classList.add("hidden");
+  activeEditTarget = null;
+}
+
+function saveEditedBooking() {
+  if (!activeEditTarget) return;
+  var newCheckIn = document.getElementById("editCheckIn").value;
+  var newCheckOut = document.getElementById("editCheckOut").value;
+  var newRoomsRaw = document.getElementById("editRoomIds").value;
+  var newName = document.getElementById("editGuestName").value.trim() || "Guest";
+  var newPhone = cleanPhoneNumber(document.getElementById("editGuestPhone").value);
+  var newTotal = parseFloat(document.getElementById("editTotalPrice").value) || 0;
+  var newPaid = parseFloat(document.getElementById("editPaidAmt").value) || 0;
+
+  if (!newCheckIn || !newCheckOut || newCheckOut <= newCheckIn) {
+    alert("Check-out date must be after Check-in date.");
+    return;
+  }
+  var newRoomIds = newRoomsRaw.split(",").map(function(s) {
+    return s.trim().toUpperCase().replace(/\s+/g, "-");
+  }).filter(Boolean);
+  if (newRoomIds.length === 0) {
+    alert("Please enter at least one room ID (e.g. GV-101).");
+    return;
+  }
+
+  var note = newName;
+  if (newTotal > 0) {
+    var adv = newPaid > 0 ? newPaid : Math.round(newTotal * 0.5);
+    note += " (₹" + newTotal + " - Adv ₹" + adv + " paid)";
+  }
+  if (newPhone) note += " | Ph: " + newPhone;
+
+  var updates = {};
+  // 1. Clear old dates/rooms
+  var oldDates = activeEditTarget.dates || [];
+  var oldRooms = activeEditTarget.roomIds || [];
+  for (var i = 0; i < oldDates.length; i++) {
+    var od = oldDates[i];
+    for (var r = 0; r < oldRooms.length; r++) {
+      var orid = oldRooms[r];
+      updates[od + "/" + orid] = null;
+      if (cloudBlocks[od] && cloudBlocks[od][orid]) delete cloudBlocks[od][orid];
+      if (SEED_BOOKINGS[od] && SEED_BOOKINGS[od][orid]) delete SEED_BOOKINGS[od][orid];
+    }
+  }
+  // 2. Write new dates/rooms
+  var newDates = getDatesInRange(newCheckIn, newCheckOut);
+  for (var j = 0; j < newDates.length; j++) {
+    var nd = newDates[j];
+    if (!cloudBlocks[nd]) cloudBlocks[nd] = {};
+    for (var k = 0; k < newRoomIds.length; k++) {
+      var nrid = newRoomIds[k];
+      updates[nd + "/" + nrid] = note;
+      cloudBlocks[nd][nrid] = note;
+    }
+  }
+
+  saveLocalCache(cloudBlocks);
+  dbRef.update(updates);
+  closeEditBookingModal();
+  closeConfirmationForm();
+  renderAll();
+  if (currentTab === "REPORTS") loadReport("nextWeek");
 }
