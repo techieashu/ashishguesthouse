@@ -4,6 +4,14 @@ var firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig);
 var dbRef = firebase.database().ref("blocks");
+var enquiriesRef = firebase.database().ref("enquiries");
+var cloudEnquiries = {};
+var activeEnquiryId = null;
+
+enquiriesRef.on("value", function(snapshot) {
+  cloudEnquiries = snapshot.val() || {};
+  if (currentRole === "admin") renderPendingEnquiries();
+});
 
 var STAFF_PIN = "staff";
 var currentRole = null; // "customer", "staff", or "admin"
@@ -150,6 +158,7 @@ function openApp() {
   document.getElementById("roleGate").classList.add("hidden");
   document.getElementById("appShell").classList.remove("hidden");
   var badge = document.getElementById("modeBadge");
+  var enquiriesTab = document.getElementById("tabEnquiries");
   var rentalsTab = document.getElementById("tabRentals");
   var reportsTab = document.getElementById("tabReports");
   var occupiedWrap = document.getElementById("adminShowOccupiedWrap");
@@ -159,6 +168,7 @@ function openApp() {
 
   if (currentRole === "admin") {
     badge.textContent = "Admin Mode (Live Sync)";
+    if (enquiriesTab) enquiriesTab.classList.remove("hidden");
     rentalsTab.classList.remove("hidden");
     reportsTab.classList.remove("hidden");
     occupiedWrap.classList.remove("hidden");
@@ -167,6 +177,7 @@ function openApp() {
     if (document.getElementById("houseRulesCard")) document.getElementById("houseRulesCard").classList.add("hidden");
   } else if (currentRole === "staff") {
     badge.textContent = "Staff View (Yesterday / Today / Tomorrow)";
+    if (enquiriesTab) enquiriesTab.classList.add("hidden");
     rentalsTab.classList.add("hidden");
     reportsTab.classList.add("hidden");
     occupiedWrap.classList.add("hidden");
@@ -175,6 +186,7 @@ function openApp() {
     if (document.getElementById("houseRulesCard")) document.getElementById("houseRulesCard").classList.add("hidden");
   } else {
     badge.textContent = "Customer View";
+    if (enquiriesTab) enquiriesTab.classList.add("hidden");
     rentalsTab.classList.add("hidden");
     reportsTab.classList.add("hidden");
     occupiedWrap.classList.add("hidden");
@@ -329,11 +341,12 @@ function submitSearch() { syncCheckOutMin(); renderAll(); }
 
 function setTab(tab) {
   currentTab = tab;
-  var ids = ["tabAll", "tabGV", "tabUP", "tabRentals", "tabReports"];
+  var ids = ["tabAll", "tabGV", "tabUP", "tabEnquiries", "tabRentals", "tabReports"];
   for (var i = 0; i < ids.length; i++) document.getElementById(ids[i]).classList.remove("active");
   if (tab === "ALL") document.getElementById("tabAll").classList.add("active");
   if (tab === "GV") document.getElementById("tabGV").classList.add("active");
   if (tab === "UP") document.getElementById("tabUP").classList.add("active");
+  if (tab === "ENQUIRIES" && document.getElementById("tabEnquiries")) document.getElementById("tabEnquiries").classList.add("active");
   if (tab === "RENTALS") document.getElementById("tabRentals").classList.add("active");
   if (tab === "REPORTS") document.getElementById("tabReports").classList.add("active");
   renderAll();
@@ -496,15 +509,18 @@ function renderAll() {
     : (showAllCap ? "Showing all capacities" : "Matching: " + requiredBeds + "-Person Rooms");
 
   var roomsContainer = document.getElementById("roomsContainer");
+  var enquiriesContainer = document.getElementById("enquiriesContainer");
   var rentalsContainer = document.getElementById("rentalsContainer");
   var reportsContainer = document.getElementById("reportsContainer");
   var statsBar = document.getElementById("statsBar");
 
   roomsContainer.classList.add("hidden");
+  if (enquiriesContainer) enquiriesContainer.classList.add("hidden");
   rentalsContainer.classList.add("hidden");
   reportsContainer.classList.add("hidden");
   statsBar.classList.add("hidden");
 
+  if (currentTab === "ENQUIRIES" && currentRole === "admin") { if (enquiriesContainer) enquiriesContainer.classList.remove("hidden"); renderPendingEnquiries(); return; }
   if (currentTab === "RENTALS" && currentRole === "admin") { rentalsContainer.classList.remove("hidden"); renderRentalsCalendar(); return; }
   if (currentTab === "REPORTS" && currentRole === "admin") { reportsContainer.classList.remove("hidden"); loadReport("today"); return; }
 
@@ -572,11 +588,23 @@ function renderAll() {
           "<span class='badge'>" + rm.attach + "</span>" +
           (rm.mattress !== "No" ? "<span class='badge'>Extra Mattress (₹300)</span>" : "") +
         "</div>" +
+        "<div class='room-price-row'><span class='room-price-val'>Approx. " + getApproxPriceInfo(rm).range + "</span><span class='room-price-note'>/ night</span></div>" +
+        (currentRole === "admin" ? "<div class='admin-price-tip'><strong>Admin Tip:</strong> " + getApproxPriceInfo(rm).tip + "</div>" : "") +
         (isBooked && currentRole === "admin" ? "<div class='booking-note'><strong>Blocked:</strong> " + item.note + "</div>" : "") +
         actionBtn +
       "</div></div>";
   }
   roomsContainer.innerHTML = html;
+}
+
+
+/* APPROXIMATE PRICING HELPER (Customer & Admin Room Cards) */
+function getApproxPriceInfo(rm) {
+  if (!rm) return { range: "₹1,500 – ₹2,000", tip: "Standard double rate" };
+  if (rm.capacity >= 4) return { range: "₹3,000 – ₹4,000", tip: "Family room · +20–30% on weekends/holidays" };
+  if (rm.capacity === 3 || rm.mattress !== "No") return { range: "₹2,000 – ₹2,500", tip: "Includes extra mattress option (+₹300)" };
+  if (rm.capacity === 1 || rm.ac === "Non-AC" && rm.attach === "Non-Attach") return { range: "₹800 – ₹1,200", tip: "Budget / Single room" };
+  return { range: "₹1,500 – ₹2,000", tip: "Standard double · adjust for peak demand" };
 }
 
 /* RENTALS MONTHLY CALENDAR VIEW (#6) */
@@ -745,6 +773,9 @@ function openBlockModalCore() {
   custPhoneEl.onpaste = function() { var s = this; setTimeout(function() { handlePhoneInput(s); }, 0); };
   document.getElementById("negPrice").value = "";
   document.getElementById("guestName").value = "";
+  activeEnquiryId = null;
+  var pv = document.getElementById("paymentVerifiedCheck");
+  if (pv) { pv.checked = false; toggleBlockConfirmBtn(); }
   setPaymentPct(50);
 
   var unblockBtn = document.getElementById("unblockBtn");
@@ -823,7 +854,7 @@ function blockAndSendWhatsApp() {
   saveCloudBlock(guestName + " (₹" + price + " - Adv ₹" + advance + " pending) | Ph: " + rawPhone);
 
   var roomLines = roomObjs.map(function(rm) {
-    return "• *" + rm.label + "* (" + rm.propName + " - " + rm.bed + ", " + rm.ac + ", " + rm.size + ")\n  Photo: https://ashishguesthouse.in/" + rm.img;
+    return "• *" + rm.label + "* (" + rm.propName + " - " + rm.bed + ", " + rm.ac + ", " + rm.size + ")\n  Photo: https://ashishguesthouse.vercel.app/" + rm.img;
   }).join("\n");
   var hasMattress = roomObjs.some(function(rm) { return rm.mattress !== "No"; });
   var firstProp = roomObjs[0] ? roomObjs[0].prop : "GV";
@@ -1005,7 +1036,7 @@ function sendBookingFormWhatsApp(target) {
 
   var photoLines = f.roomIds.map(function(id) {
     var rm = getRoomObj(id);
-    return rm ? "  " + rm.label + ": https://ashishguesthouse.in/" + rm.img : "";
+    return rm ? "  " + rm.label + ": https://ashishguesthouse.vercel.app/" + rm.img : "";
   }).filter(Boolean).join("\n");
 
   var msg = "";
@@ -1076,4 +1107,169 @@ function openCancelByIndex(source, idx) {
     dates: g.dates,
     label: g.name + " · " + g.roomLabels + " (" + g.checkIn + " → " + g.checkOut + ")"
   });
+}
+
+
+/* 2-STEP ADMIN WORKFLOW: SEND QUOTE -> PENDING ENQUIRIES -> VERIFY PAYMENT & BLOCK */
+function toggleBlockConfirmBtn() {
+  var pv = document.getElementById("paymentVerifiedCheck");
+  var btn = document.getElementById("confirmBlockBtn");
+  if (!btn) return;
+  if (pv && pv.checked) {
+    btn.disabled = false;
+    btn.classList.remove("btn-disabled");
+  } else {
+    btn.disabled = true;
+    btn.classList.add("btn-disabled");
+  }
+}
+
+function sendQuoteWithoutBlocking() {
+  var rawPhone = cleanPhoneNumber(document.getElementById("custPhone").value);
+  var priceStr = document.getElementById("negPrice").value.trim();
+  var guestName = document.getElementById("guestName").value.trim() || "Guest";
+  if (!rawPhone || rawPhone.length < 10) { alert("Please enter the customer's 10-digit WhatsApp number."); return; }
+  if (!priceStr || parseFloat(priceStr) <= 0) { alert("Please enter the negotiated price before sending."); return; }
+
+  var phone = rawPhone.length === 10 ? "91" + rawPhone : rawPhone;
+  var price = parseFloat(priceStr);
+  var pct = getSelectedPct();
+  var advance = Math.round(price * (pct / 100));
+  var due = price - advance;
+  var roomObjs = activeModalRoomIds.map(getRoomObj).filter(Boolean);
+  var checkIn = document.getElementById("checkIn").value;
+  var checkOut = document.getElementById("checkOut").value;
+  var adults = parseInt(document.getElementById("adults").value, 10) || 1;
+  var children10 = parseInt(document.getElementById("children10").value, 10) || 0;
+
+  // Save to Firebase "enquiries" WITHOUT blocking the room
+  var enqKey = "enq_" + Date.now();
+  var enqObj = {
+    id: enqKey,
+    name: guestName,
+    phone: rawPhone,
+    roomIds: activeModalRoomIds.slice(),
+    roomLabels: roomObjs.map(function(rm) { return rm.label; }).join(", "),
+    checkIn: checkIn,
+    checkOut: checkOut,
+    adults: adults,
+    children: children10,
+    price: price,
+    pct: pct,
+    advance: advance,
+    due: due,
+    createdAt: new Date().toISOString()
+  };
+  cloudEnquiries[enqKey] = enqObj;
+  enquiriesRef.child(enqKey).set(enqObj);
+
+  var roomLines = roomObjs.map(function(rm) {
+    return "• *" + rm.label + "* (" + rm.propName + " - " + rm.bed + ", " + rm.ac + ", " + rm.size + ")\n  Photo: https://ashishguesthouse.vercel.app/" + rm.img;
+  }).join("\n");
+  var hasMattress = roomObjs.some(function(rm) { return rm.mattress !== "No"; });
+  var firstProp = roomObjs[0] ? roomObjs[0].prop : "GV";
+
+  var msg = "Hello " + guestName + ",\n\n" +
+    "Thank you for your enquiry at *Ashish Guest House, Udaipur*.\n" +
+    "*Selected Room(s):*\n" + roomLines + "\n" +
+    "• *Check-in:* " + checkIn + " at 12:00 PM\n" +
+    "• *Check-out:* " + checkOut + " at 11:00 AM\n" +
+    "• *Guests:* " + adults + " Adult(s)" + (children10 > 0 ? " + " + children10 + " Child(>10 yrs)" : "") + "\n" +
+    "• *Total Price:* ₹" + price + "\n" +
+    (hasMattress ? "• *Extra Mattress:* ₹300 (if needed)\n" : "") +
+    "• *Google Maps Location:* " + PROPERTY_MAP_LINKS[firstProp] + "\n\n" +
+    "To block and confirm, please pay *" + pct + "% (₹" + advance + ")*" + (due > 0 ? " (Balance at check-in: ₹" + due + ")" : " (Full payment)") +
+    ". Rooms are *not blocked* until payment is confirmed.\n\n" +
+    "_Note: Early check-in & late check-out are subject to availability. No alcohol and no smoking._";
+
+  selectedRoomIds = [];
+  window.open("https://wa.me/" + phone + "?text=" + encodeURIComponent(msg), "_blank");
+  closeBlockModal();
+  renderAll();
+}
+
+function blockRoomAfterPayment() {
+  var pv = document.getElementById("paymentVerifiedCheck");
+  if (!pv || !pv.checked) {
+    alert("Please verify and tick the Payment Received checkbox before blocking the room.");
+    return;
+  }
+  var rawPhone = cleanPhoneNumber(document.getElementById("custPhone").value);
+  var priceStr = document.getElementById("negPrice").value.trim();
+  var guestName = document.getElementById("guestName").value.trim() || "Guest";
+  if (!rawPhone || rawPhone.length < 10) { alert("Please enter the customer's 10-digit mobile number."); return; }
+  if (!priceStr || parseFloat(priceStr) <= 0) { alert("Please enter the total price."); return; }
+
+  var price = parseFloat(priceStr);
+  var pct = getSelectedPct();
+  var advance = Math.round(price * (pct / 100));
+  var note = guestName + " (₹" + price + " - Adv ₹" + advance + " paid) | Ph: " + rawPhone;
+  saveCloudBlock(note);
+
+  if (activeEnquiryId) {
+    delete cloudEnquiries[activeEnquiryId];
+    enquiriesRef.child(activeEnquiryId).remove();
+    activeEnquiryId = null;
+  }
+  selectedRoomIds = [];
+  closeBlockModal();
+  renderAll();
+}
+
+function renderPendingEnquiries() {
+  var listEl = document.getElementById("enquiriesList");
+  var badge = document.getElementById("enquiriesCountBadge");
+  if (!listEl) return;
+
+  var keys = Object.keys(cloudEnquiries || {});
+  if (badge) badge.textContent = keys.length;
+  if (keys.length === 0) {
+    listEl.innerHTML = "<div class='rules-card'>No pending enquiries right now.</div>";
+    return;
+  }
+
+  keys.sort(function(a, b) {
+    return (cloudEnquiries[b].createdAt || "").localeCompare(cloudEnquiries[a].createdAt || "");
+  });
+
+  var html = "";
+  for (var i = 0; i < keys.length; i++) {
+    var enq = cloudEnquiries[keys[i]];
+    html += "<div class='enquiry-card'>" +
+      "<div class='report-row-info'>" +
+        "<div class='report-row-date'>" + enq.checkIn + " → " + enq.checkOut + " &middot; " + enq.roomLabels + "</div>" +
+        "<div><strong>" + enq.name + "</strong> · " + enq.phone + "</div>" +
+        "<div style='font-size:12px;color:#475569;'>Quote: ₹" + enq.price + " · Adv (" + enq.pct + "%): ₹" + enq.advance + " · Due: ₹" + enq.due + "</div>" +
+      "</div>" +
+      "<div class='enquiry-card-actions'>" +
+        "<button class='btn-primary' onclick=\"openEnquiryToConfirm('" + enq.id + "')\">Confirm</button>" +
+        "<button class='btn-danger' onclick=\"deleteEnquiry('" + enq.id + "')\">Delete</button>" +
+      "</div></div>";
+  }
+  listEl.innerHTML = html;
+}
+
+function openEnquiryToConfirm(enqId) {
+  var enq = cloudEnquiries[enqId];
+  if (!enq) return;
+  activeEnquiryId = enqId;
+  activeModalRoomIds = enq.roomIds ? enq.roomIds.slice() : [];
+  document.getElementById("checkIn").value = enq.checkIn;
+  document.getElementById("checkOut").value = enq.checkOut;
+  openBlockModalCore();
+  activeEnquiryId = enqId;
+  document.getElementById("custPhone").value = enq.phone || "";
+  document.getElementById("negPrice").value = enq.price || "";
+  document.getElementById("guestName").value = enq.name || "";
+  setPaymentPct(enq.pct === 100 ? 100 : (enq.pct === 50 ? 50 : "custom"));
+  if (enq.pct !== 50 && enq.pct !== 100 && document.getElementById("customPctInput")) {
+    document.getElementById("customPctInput").value = enq.pct;
+  }
+  updateAdvancePreview();
+}
+
+function deleteEnquiry(enqId) {
+  delete cloudEnquiries[enqId];
+  enquiriesRef.child(enqId).remove();
+  renderPendingEnquiries();
 }
