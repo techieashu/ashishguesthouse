@@ -1034,7 +1034,13 @@ function sendBookingFormWhatsApp(target) {
   if (!f || !f.roomIds) return;
   var paidVal = document.getElementById("bfPaidInput") ? document.getElementById("bfPaidInput").value : f.paid;
   var dueVal = document.getElementById("bfDueInput") ? document.getElementById("bfDueInput").value : f.due;
-  var advText = f.price ? "• *Total Amount:* ₹" + f.price + "\n• *Paid:* ₹" + (paidVal || 0) + " · *Due at Check-in:* ₹" + (dueVal || 0) + "\n" : "";
+  var dueNum = parseFloat(dueVal);
+  var isPrepaid = String(paidVal).toLowerCase() === "prepaid" || (!isNaN(dueNum) && dueNum === 0);
+  var advText = f.price
+    ? (isPrepaid
+        ? "• *Total:* ₹" + f.price + " | *Status:* Fully Paid\n"
+        : "• *Total:* ₹" + f.price + " | *Paid:* ₹" + (paidVal || 0) + " | *Due:* ₹" + (dueVal || 0) + "\n")
+    : "";
 
   var photoLines = f.roomIds.map(function(id) {
     var rm = getRoomObj(id);
@@ -1053,13 +1059,16 @@ function sendBookingFormWhatsApp(target) {
       targetPhone = "91" + cleaned;
       activeConfirmForm.phone = cleaned;
     }
+    var policyNote = isPrepaid
+      ? "Your booking is fully paid."
+      : "*Note:* 100% of the balance must be cleared at *check-in* (not check-out).";
     msg = "*BOOKING CONFIRMED — Ashish Guest House, Udaipur*\n\n" +
-      "• *Guest Name:* " + f.guestName + "\n" +
-      "• *Room No.:* " + f.roomLabel + "\n" +
+      "• *Guest:* " + f.guestName + "\n" +
+      "• *Room:* " + f.roomLabel + "\n" +
       "• *Check-In:* " + f.checkIn + " (12:00 PM)\n" +
       "• *Check-Out:* " + f.checkOut + " (11:00 AM)\n" +
-      advText + (photoLines ? "• *Room Photo(s):*\n" + photoLines + "\n" : "") + "\n" +
-      "Thank you for your payment! Your booking is confirmed.";
+      advText + (photoLines ? "• *Photo(s):*\n" + photoLines + "\n" : "") + "\n" +
+      policyNote;
   } else {
     targetPhone = ENQUIRY_WHATSAPP;
     msg = "*NEW CONFIRMED ENTRY — Ashish Guest House*\n\n" +
