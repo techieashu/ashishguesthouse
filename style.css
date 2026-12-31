@@ -140,21 +140,37 @@ body {
 .filter-summary span { background: #e2e8f0; padding: 4px 8px; border-radius: 6px; font-weight: 600; }
 .inline-check { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #475569; cursor: pointer; }
 
-/* TABS */
-.tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 10px; }
+/* TABS â€” ALL VISIBLE AT ONCE ON MOBILE (NO HORIZONTAL SCROLL) */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
 .tab-btn {
-  flex: 1;
-  white-space: nowrap;
   border: 1px solid #cbd5e1;
   background: #fff;
   color: #334155;
-  padding: 10px 12px;
+  padding: 8px 6px;
   border-radius: 10px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+  text-align: center;
+  line-height: 1.25;
 }
 .tab-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+@media (min-width: 700px) {
+  .tabs {
+    display: flex;
+    gap: 6px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+}
 .stats-bar { font-size: 13px; color: #475569; margin-bottom: 10px; font-weight: 600; }
 
 /* MULTI-ROOM SELECTION BAR */
