@@ -22,11 +22,11 @@
         </button>
         <button class="role-btn staff-btn" onclick="showStaffPinBox()">
           <span class="role-title">Staff</span>
-          <span class="role-desc">View today's check-ins (Room, Name &amp; Mobile No.)</span>
+          <span class="role-desc">View yesterday, today &amp; tomorrow check-ins</span>
         </button>
         <button class="role-btn admin-btn" onclick="showAdminPinBox()">
           <span class="role-title">Admin</span>
-          <span class="role-desc">Manage blocks, quotes, demand tips, reports &amp; rentals</span>
+          <span class="role-desc">Manage blocks, multi-room quotes, reports &amp; rentals</span>
         </button>
       </div>
 
@@ -59,7 +59,7 @@
     </header>
 
     <main class="container">
-      <!-- TODAY'S CHECK-INS PANEL (SHOWN IN STAFF VIEW & ADMIN FIRST SCREEN) -->
+      <!-- TODAY'S CHECK-INS PANEL (STAFF & ADMIN FIRST SCREEN) -->
       <section id="todayCheckinsSection" class="today-checkins-card hidden">
         <div class="today-checkins-header">
           <div>
@@ -73,10 +73,13 @@
           <button class="tab-btn active" id="ciToday" onclick="setCheckinsDay('today')">Today</button>
           <button class="tab-btn" id="ciTomorrow" onclick="setCheckinsDay('tomorrow')">Tomorrow</button>
         </div>
+        <div class="field" style="margin-bottom:8px;">
+          <input type="search" id="checkinsSearchInput" placeholder="Search by guest name, room, or mobile..." oninput="renderTodayCheckins()">
+        </div>
         <div id="todayCheckinsList" class="today-checkins-list"></div>
       </section>
 
-      <!-- CHECK-IN / CHECK-OUT NOTICE (ABOVE DATE RANGE) -->
+      <!-- CHECK-IN / CHECK-OUT NOTICE -->
       <div id="mainControlsWrap">
       <div class="checkin-notice">
         <div><strong>Check-in:</strong> 12:00 PM &middot; <strong>Check-out:</strong> 11:00 AM</div>
@@ -88,11 +91,11 @@
         <div class="filter-grid">
           <div class="field">
             <label for="checkIn">Check-in</label>
-            <input type="date" id="checkIn" min="2026-12-20" max="2027-12-31" value="2026-12-30" onchange="syncCheckOutMin()">
+            <input type="date" id="checkIn" min="2026-12-20" max="2027-12-31" value="2026-12-31" onchange="syncCheckOutMin()">
           </div>
           <div class="field">
             <label for="checkOut">Check-out</label>
-            <input type="date" id="checkOut" min="2026-12-21" max="2027-12-31" value="2026-12-31">
+            <input type="date" id="checkOut" min="2027-01-01" max="2027-12-31" value="2027-01-01">
           </div>
         </div>
         <div class="filter-grid" style="grid-template-columns: 1fr 1fr 1fr;">
@@ -135,22 +138,34 @@
         <button class="tab-btn hidden" id="tabReports" onclick="setTab('REPORTS')">Reports</button>
       </nav>
 
+      <!-- MULTI-ROOM SELECTION BAR (ADMIN ONLY) -->
+      <div id="multiSelectBar" class="multi-select-bar hidden">
+        <div id="multiSelectText"><strong>0</strong> room(s) selected</div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-secondary" style="width:auto;padding:8px 10px;" onclick="clearSelectedRooms()">Clear</button>
+          <button class="btn-whatsapp" style="width:auto;padding:8px 14px;" onclick="openMultiRoomBlockModal()">Block &amp; Quote Selected</button>
+        </div>
+      </div>
+
       <!-- STATS BAR -->
       <div id="statsBar" class="stats-bar"></div>
 
       <!-- ROOMS GRID -->
       <section id="roomsContainer" class="rooms-grid"></section>
 
-      <!-- ADMIN RENTALS GRID -->
+      <!-- ADMIN RENTALS CALENDAR VIEW -->
       <section id="rentalsContainer" class="hidden"></section>
 
       <!-- ADMIN REPORTS MODULE -->
       <section id="reportsContainer" class="hidden">
         <div class="report-filters">
-          <button class="tab-btn active" id="repYesterday" onclick="loadReport('yesterday')">Yesterday</button>
-          <button class="tab-btn" id="repToday" onclick="loadReport('today')">Today</button>
+          <button class="tab-btn" id="repYesterday" onclick="loadReport('yesterday')">Yesterday</button>
+          <button class="tab-btn active" id="repToday" onclick="loadReport('today')">Today</button>
           <button class="tab-btn" id="repLastWeek" onclick="loadReport('lastWeek')">Last 7 Days</button>
           <button class="tab-btn" id="repNextWeek" onclick="loadReport('nextWeek')">Next 7 Days</button>
+        </div>
+        <div class="field" style="margin-bottom:8px;">
+          <input type="search" id="reportsSearchInput" placeholder="Search all reservations by name, room, or mobile..." oninput="renderFilteredReports()">
         </div>
         <div id="reportSummary" class="stats-bar"></div>
         <div id="reportList" class="report-list"></div>
@@ -162,7 +177,7 @@
       <section class="rules-card">
         <h3>House Rules &amp; Booking Policy</h3>
         <ul>
-          <li>50% advance payment is required to block/confirm a room.</li>
+          <li>50% advance payment is required to block/confirm a room (or 100% / custom % if opted).</li>
           <li>Extra mattress is available at <strong>&#8377;300</strong> per mattress (in select rooms only).</li>
           <li><strong>No alcohol and no smoking</strong> allowed inside the guest house premises.</li>
         </ul>
@@ -170,7 +185,7 @@
     </main>
   </div>
 
-  <!-- 3. ADMIN BLOCK & SEND DETAILS MODAL -->
+  <!-- 3. ADMIN BLOCK & SEND DETAILS MODAL (SINGLE OR MULTI-ROOM) -->
   <div id="blockModal" class="modal-overlay hidden">
     <div class="modal-card">
       <div class="modal-header">
@@ -193,8 +208,16 @@
           <input type="number" id="negPrice" placeholder="Enter final price (required)" oninput="updateAdvancePreview()">
         </div>
 
+        <!-- PAYMENT PERCENTAGE OPTION: 50%, 100% FULL, OR CUSTOM % -->
+        <div class="pct-selector">
+          <button type="button" class="pct-btn active" id="pct50Btn" onclick="setPaymentPct(50)">50% Advance</button>
+          <button type="button" class="pct-btn" id="pct100Btn" onclick="setPaymentPct(100)">100% Full</button>
+          <button type="button" class="pct-btn" id="pctCustomBtn" onclick="setPaymentPct('custom')">Custom %</button>
+          <input type="number" id="customPctInput" class="hidden" min="1" max="100" value="50" placeholder="%" oninput="updateAdvancePreview()" style="width:62px;padding:6px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:13px;">
+        </div>
+
         <div class="advance-preview" id="advancePreview">
-          50% Advance to Confirm: <strong>&#8377;--</strong>
+          Advance to Confirm (50%): <strong>&#8377;--</strong>
         </div>
 
         <div class="field">
@@ -207,7 +230,7 @@
           <button class="btn-whatsapp" onclick="blockAndSendWhatsApp()">Block &amp; WhatsApp</button>
         </div>
         <button class="btn-primary" style="margin-top:8px;" onclick="openConfirmationFormFromModal()">View / Print Booking Form</button>
-        <button id="unblockBtn" class="btn-danger hidden" onclick="unblockCurrentRoom()">Release / Unblock Room</button>
+        <button id="unblockBtn" class="btn-danger hidden" onclick="promptCancelBookingFromModal()">Cancel / Delete Booking</button>
       </div>
     </div>
   </div>
@@ -225,8 +248,30 @@
         <button class="btn-whatsapp" style="background:#0d9488;" onclick="sendBookingFormWhatsApp('staff')">WhatsApp Staff Entry</button>
       </div>
       <div class="modal-actions no-print" style="margin-top:8px;">
-        <button class="btn-secondary" onclick="closeConfirmationForm()">Close</button>
+        <button class="btn-danger" style="margin-top:0;" onclick="promptCancelBookingFromForm()">Cancel / Delete</button>
         <button class="btn-primary" onclick="window.print()">Print / Save PDF</button>
+      </div>
+      <button class="btn-secondary no-print" style="margin-top:8px;" onclick="closeConfirmationForm()">Close</button>
+    </div>
+  </div>
+
+  <!-- 5. FRICTION-PROTECTED CANCEL / DELETE MODAL -->
+  <div id="cancelModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Cancel / Delete Booking</h3>
+        <button class="close-btn" onclick="closeCancelModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="prefill-box" id="cancelBookingSummary"></div>
+        <div class="field">
+          <label for="cancelConfirmInput">To confirm, type <strong>cancel this booking</strong> below:</label>
+          <input type="text" id="cancelConfirmInput" placeholder="cancel this booking" oninput="checkCancelPhrase()" autocomplete="off">
+        </div>
+        <div class="modal-actions">
+          <button class="btn-secondary" onclick="closeCancelModal()">Keep Booking</button>
+          <button id="confirmCancelBtn" class="btn-danger btn-disabled" style="margin-top:0;" disabled onclick="executeCancelBooking()">Delete Booking</button>
+        </div>
       </div>
     </div>
   </div>
