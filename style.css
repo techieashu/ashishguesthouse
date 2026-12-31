@@ -409,3 +409,57 @@ body {
   #printableBookingForm { position: fixed; left: 0; top: 0; width: 100%; padding: 12px; }
   .no-print { display: none !important; }
 }
+
+/* APPROXIMATE PRICING ON ROOM CARDS */
+.room-price-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+.room-price-val {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #0f172a;
+}
+.room-price-note {
+  font-size: 10.5px;
+  color: #64748b;
+  font-weight: 600;
+}
+.admin-price-tip {
+  font-size: 11px;
+  color: #92400e;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 6px;
+  padding: 4px 7px;
+  line-height: 1.35;
+}
+.enquiry-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+}
+.enquiry-card-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.enquiry-card-actions button {
+  width: auto;
+  padding: 8px 10px;
+  font-size: 12px;
+  margin-top: 0;
+  white-space: nowrap;
+}
