@@ -5,6 +5,13 @@ var firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 var dbRef = firebase.database().ref("blocks");
 var enquiriesRef = firebase.database().ref("enquiries");
+var rentalPaymentsRef = firebase.database().ref("rentalPayments");
+var cloudRentalPayments = {};
+
+rentalPaymentsRef.on("value", function(snapshot) {
+  cloudRentalPayments = snapshot.val() || {};
+  if (currentRole === "admin" && currentTab === "RENTALS") renderRentalsCalendar();
+});
 var cloudEnquiries = {};
 var activeEnquiryId = null;
 
@@ -619,12 +626,73 @@ function getApproxPriceInfo(rm) {
   return { range: "₹1,500 – ₹2,000", tip: "Standard double · adjust for peak demand" };
 }
 
-/* RENTALS MONTHLY CALENDAR VIEW (#6) */
+/* RENTALS MONTHLY CALENDAR VIEW & PAYMENT CONFIRMATION (#6) */
+function getCurrentRentalMonthKey() {
+  var now = new Date();
+  return now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+}
+
+function getRentalKey(r) {
+  return String((r.room || "room") + "_" + (r.name || "tenant")).replace(/[^a-zA-Z0-9_]/g, "_");
+}
+
+function getRentalPaymentStatus(r, monthKey) {
+  var mk = monthKey || getCurrentRentalMonthKey();
+  var key = getRentalKey(r);
+  if (cloudRentalPayments && cloudRentalPayments[mk] && cloudRentalPayments[mk][key]) {
+    return cloudRentalPayments[mk][key];
+  }
+  return r.paid ? { status: "paid", mode: "Recorded", paidAt: "" } : null;
+}
+
+function confirmRentalPayment(roomKey, mode, tenantName, roomLabel) {
+  var mk = getCurrentRentalMonthKey();
+  var todayStr = formatDateISO(new Date());
+  var payload = {
+    status: "paid",
+    mode: mode, // "Cash" or "Online"
+    paidAt: todayStr,
+    room: roomLabel,
+    name: tenantName
+  };
+  if (!cloudRentalPayments[mk]) cloudRentalPayments[mk] = {};
+  cloudRentalPayments[mk][roomKey] = payload;
+  rentalPaymentsRef.child(mk + "/" + roomKey).set(payload);
+  renderRentalsCalendar();
+}
+
+function revertRentalPayment(roomKey) {
+  var mk = getCurrentRentalMonthKey();
+  if (cloudRentalPayments[mk] && cloudRentalPayments[mk][roomKey]) {
+    delete cloudRentalPayments[mk][roomKey];
+  }
+  rentalPaymentsRef.child(mk + "/" + roomKey).remove();
+  renderRentalsCalendar();
+}
+
+function buildRentalReminderUrl(r, dueDay, monthName) {
+  var phone = cleanPhoneNumber(r.phone || "");
+  if (!phone) return "#";
+  var fullPhone = phone.length === 10 ? "91" + phone : phone;
+  var msg = "Hello " + r.name + ",\n\n" +
+    "This is a gentle reminder for your monthly rent at *Ashish Guest House, Udaipur*.\n" +
+    "• *Room No.:* " + r.room + "\n" +
+    "• *Rent Month:* " + monthName + "\n" +
+    "• *Monthly Rent:* " + r.rent + "\n" +
+    "• *Due Date:* " + dueDay + " " + monthName + "\n\n" +
+    "We strongly encourage *digital payment via UPI* for instant confirmation and receipts. Please complete the transfer via UPI and share the payment screenshot here so we can update your status immediately.\n\n" +
+    "*Late Fee / Penalty Clause:* Kindly clear the rent on or before the due date. Delayed payments beyond 3 days past the due date may attract a late payment penalty as per house policy.\n\n" +
+    "Thank you for your cooperation!\n" +
+    "— Ashish Guest House, Udaipur";
+  return "https://wa.me/" + fullPhone + "?text=" + encodeURIComponent(msg);
+}
+
 function renderRentalsCalendar() {
   var allRentals = RENTALS.GV.concat(RENTALS.UP);
   var now = new Date();
   var year = now.getFullYear();
   var month = now.getMonth();
+  var monthKey = getCurrentRentalMonthKey();
   var monthName = now.toLocaleString("default", { month: "long", year: "numeric" });
   var firstDay = new Date(year, month, 1).getDay();
   var daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -649,14 +717,58 @@ function renderRentalsCalendar() {
     if (byDay[d]) {
       for (var k = 0; k < byDay[d].length; k++) {
         var item = byDay[d][k];
-        var cls = item.paid ? "cal-pill paid" : "cal-pill";
-        var href = item.phone ? "https://wa.me/91" + cleanPhoneNumber(item.phone) + "?text=" + encodeURIComponent("Hello " + item.name + ", reminder for your monthly rent (" + item.rent + ") for " + item.room + " at Ashish Guest House.") : "#";
-        pills += "<a class='" + cls + "' href='" + href + "'" + (item.phone ? " target='_blank'" : "") + " title='" + item.name + " - " + item.rent + "'>" + item.room + " (" + item.name.split(" ")[0] + ")</a>";
+        var payInfo = getRentalPaymentStatus(item, monthKey);
+        var cls = payInfo ? "cal-pill paid" : "cal-pill";
+        var href = (!payInfo && item.phone) ? buildRentalReminderUrl(item, d, monthName) : "#";
+        pills += "<a class='" + cls + "' href='" + href + "'" + ((!payInfo && item.phone) ? " target='_blank'" : "") +
+          " title='" + item.name + " - " + item.rent + (payInfo ? " (Paid: " + payInfo.mode + ")" : " (Pending)") + "'>" +
+          item.room + " (" + item.name.split(" ")[0] + ")" + (payInfo ? " ✓" : "") + "</a>";
       }
     }
     html += "<div class='cal-cell'><div class='cal-date-num'>" + d + "</div>" + pills + "</div>";
   }
   html += "</div>";
+
+  // Rentals Payment Confirmation Cards (Cash / Online + Detailed WhatsApp Reminder)
+  var paidCount = 0;
+  var cardsHtml = "";
+  for (var idx = 0; idx < allRentals.length; idx++) {
+    var rt = allRentals[idx];
+    var rKey = getRentalKey(rt);
+    var pStatus = getRentalPaymentStatus(rt, monthKey);
+    if (pStatus) paidCount++;
+    var m2 = String(rt.start || "").match(/^(\d{1,2})-/);
+    var dueDay2 = m2 ? Math.min(daysInMonth, Math.max(1, parseInt(m2[1], 10))) : 1;
+    var remUrl = buildRentalReminderUrl(rt, dueDay2, monthName);
+    var safeName = String(rt.name || "").replace(/'/g, "");
+    var safeRoom = String(rt.room || "").replace(/'/g, "");
+
+    cardsHtml += "<div class='rental-card'>" +
+      "<div class='rental-top'>" +
+        "<span class='rental-room'>" + rt.room + "</span>" +
+        "<span class='rental-amt'>" + rt.rent + "</span>" +
+      "</div>" +
+      "<div class='rental-name'>" + rt.name + "</div>" +
+      "<div class='rental-meta'>Due: " + dueDay2 + " " + monthName + (rt.phone ? " &middot; " + rt.phone : "") + "</div>" +
+      (pStatus
+        ? "<span class='rental-status'>Paid &middot; " + pStatus.mode + (pStatus.paidAt ? " (" + pStatus.paidAt + ")" : "") + "</span>" +
+          "<button class='btn-secondary' style='margin-top:6px;min-height:32px;padding:6px 10px;font-size:11px;' onclick=\"revertRentalPayment('" + rKey + "')\">Mark Pending</button>"
+        : "<span class='rental-status pending'>Payment Pending</span>" +
+          "<div class='rental-pay-actions'>" +
+            "<button class='btn-primary' onclick=\"confirmRentalPayment('" + rKey + "','Cash','" + safeName + "','" + safeRoom + "')\">Paid (Cash)</button>" +
+            "<button class='btn-primary' style='background:#0d9488;' onclick=\"confirmRentalPayment('" + rKey + "','Online','" + safeName + "','" + safeRoom + "')\">Paid (Online)</button>" +
+          "</div>" +
+          (rt.phone
+            ? "<a class='btn-whatsapp' style='margin-top:6px;min-height:34px;padding:7px 10px;font-size:11px;' href='" + remUrl + "' target='_blank'>Send WhatsApp Reminder</a>"
+            : "")) +
+    "</div>";
+  }
+
+  html += "<div class='rental-section-title' style='display:flex;justify-content:space-between;align-items:center;'>" +
+    "<span>Confirm Payments &amp; Send Reminders</span>" +
+    "<span class='badge badge-cap'>" + paidCount + " / " + allRentals.length + " Paid</span></div>" +
+    "<div class='rentals-grid'>" + cardsHtml + "</div>";
+
   document.getElementById("rentalsContainer").innerHTML = html;
 }
 
@@ -1404,161 +1516,319 @@ function saveEditedBooking() {
   if (currentTab === "REPORTS") loadReport("nextWeek");
 }
 
-/* ADMIN ANALYTICS DATA (April 2023 - April 2026) */
-var INCOME_EXP_DATA = {"UP": [{"month": "April 2023", "direct": 0, "online": 0, "rent": 0, "income": 0, "exp": 85500, "profit": -85500}, {"month": "May 2023", "direct": 0, "online": 0, "rent": 6500, "income": 6500, "exp": 14866, "profit": -8366}, {"month": "June 2023", "direct": 0, "online": 0, "rent": 6500, "income": 6500, "exp": 12000, "profit": -5500}, {"month": "July 2023", "direct": 0, "online": 0, "rent": 6500, "income": 6500, "exp": 17681, "profit": -11181}, {"month": "August 2023", "direct": 0, "online": 0, "rent": 6500, "income": 6500, "exp": 12000, "profit": -5500}, {"month": "September 2023", "direct": 0, "online": 0, "rent": 6500, "income": 6500, "exp": 24564, "profit": -18064}, {"month": "October 2023", "direct": 0, "online": 0, "rent": 6500, "income": 6500, "exp": 12000, "profit": -5500}, {"month": "November 2023", "direct": 16400, "online": 48124, "rent": 6500, "income": 71024, "exp": 56148, "profit": 14876}, {"month": "December 2023", "direct": 44600, "online": 11695, "rent": 6500, "income": 51100, "exp": 17500, "profit": 33600}, {"month": "January 2024", "direct": 35700, "online": 5774, "rent": 6500, "income": 42200, "exp": 16328, "profit": 25872}, {"month": "February 2024", "direct": 29850, "online": 5889, "rent": 6500, "income": 36350, "exp": 12000, "profit": 24350}, {"month": "March 2024", "direct": 60950, "online": 16924, "rent": 14500, "income": 75450, "exp": 18308, "profit": 57142}, {"month": "April 2024", "direct": 19750, "online": 6376, "rent": 16500, "income": 36250, "exp": 13000, "profit": 23250}, {"month": "May 2024", "direct": 29100, "online": 7177, "rent": 42000, "income": 71100, "exp": 18843, "profit": 52257}, {"month": "June 2024", "direct": 29950, "online": 513, "rent": 28000, "income": 57950, "exp": 13000, "profit": 44950}, {"month": "July 2024", "direct": 43800, "online": 1600, "rent": 48000, "income": 91800, "exp": 25581, "profit": 66219}, {"month": "Aug. 24", "direct": 27020, "online": 7030, "rent": 23000, "income": 57050, "exp": 15156, "profit": 41894}, {"month": "Sep. 24", "direct": 29280, "online": 0, "rent": 53500, "income": 82780, "exp": 31445, "profit": 51335}, {"month": "Oct. 24", "direct": 23472, "online": 3309, "rent": 29500, "income": 56281, "exp": 17267, "profit": 39014}, {"month": "Nov. 24", "direct": 141950, "online": 16777, "rent": 29500, "income": 188227, "exp": 25342, "profit": 162885}, {"month": "Dec. 24", "direct": 106750, "online": 13802, "rent": 13000, "income": 133552, "exp": 15722, "profit": 117830}, {"month": "Jan. 25", "direct": 47344, "online": 1684, "rent": 6500, "income": 55528, "exp": 15755, "profit": 39773}, {"month": "Feb. 25", "direct": 52250, "online": 10609, "rent": 14000, "income": 76859, "exp": 17411, "profit": 59448}, {"month": "Mar. 25", "direct": 16100, "online": 0, "rent": 14000, "income": 30100, "exp": 16639, "profit": 13461}, {"month": "Apr. 25", "direct": 29600, "online": 752, "rent": 14000, "income": 44352, "exp": 116403, "profit": -72051}, {"month": "May. 25", "direct": 34834, "online": 0, "rent": 24000, "income": 58834, "exp": 18087, "profit": 40747}, {"month": "Jun. 25", "direct": 54400, "online": 784, "rent": 21250, "income": 76434, "exp": 16596, "profit": 59838}, {"month": "Jul. 25", "direct": 28100, "online": 784, "rent": 20500, "income": 49384, "exp": 18321, "profit": 31063}, {"month": "Aug. 25", "direct": 81200, "online": 1965, "rent": 31000, "income": 114165, "exp": 15000, "profit": 99165}, {"month": "Sep. 25", "direct": 35200, "online": 400, "rent": 31500, "income": 67100, "exp": 16087, "profit": 51013}, {"month": "Oct. 25", "direct": 90350, "online": 4580, "rent": 24000, "income": 118930, "exp": 21000, "profit": 97930}, {"month": "Nov. 25", "direct": 48300, "online": 0, "rent": 13000, "income": 61300, "exp": 30000, "profit": 31300}, {"month": "Dec. 25", "direct": 167100, "online": 0, "rent": 13000, "income": 180100, "exp": 30000, "profit": 150100}, {"month": "Jan. 26", "direct": 116250, "online": 0, "rent": 0, "income": 116250, "exp": 0, "profit": 116250}, {"month": "Feb. 26", "direct": 42050, "online": 0, "rent": 0, "income": 42050, "exp": 0, "profit": 42050}, {"month": "Mar. 26", "direct": 142440, "online": 0, "rent": 0, "income": 142440, "exp": 0, "profit": 142440}, {"month": "Apr. 26", "direct": 0, "online": 0, "rent": 0, "income": 0, "exp": 0, "profit": 0}], "GV": [{"month": "April 2023", "direct": 0, "online": 0, "rent": 0, "income": 0, "exp": 0, "profit": 0}, {"month": "May 2023", "direct": 0, "online": 0, "rent": 0, "income": 0, "exp": 0, "profit": 0}, {"month": "June 2023", "direct": 19350, "online": 0, "rent": 0, "income": 19350, "exp": 19514, "profit": -164}, {"month": "July 2023", "direct": 5650, "online": 0, "rent": 68865, "income": 74515, "exp": 13000, "profit": 61515}, {"month": "August 2023", "direct": 21600, "online": 0, "rent": 73500, "income": 95100, "exp": 25472, "profit": 69628}, {"month": "September 2023", "direct": 6250, "online": 0, "rent": 73300, "income": 79550, "exp": 13000, "profit": 66550}, {"month": "October 2023", "direct": 10550, "online": 0, "rent": 81500, "income": 92050, "exp": 22599, "profit": 69451}, {"month": "November 2023", "direct": 34000, "online": 13107, "rent": 58800, "income": 105907, "exp": 13000, "profit": 92907}, {"month": "December 2023", "direct": 53800, "online": 14272, "rent": 56500, "income": 124572, "exp": 43761, "profit": 80811}, {"month": "January 2024", "direct": 39343, "online": 8302, "rent": 58000, "income": 105645, "exp": 13000, "profit": 92645}, {"month": "February 2024", "direct": 5150, "online": 4405, "rent": 42800, "income": 52355, "exp": 18320, "profit": 34035}, {"month": "March 2024", "direct": 3350, "online": 7903, "rent": 50600, "income": 61853, "exp": 63000, "profit": -1147}, {"month": "April 2024", "direct": 14500, "online": 2500, "rent": 49575, "income": 66575, "exp": 20617, "profit": 45958}, {"month": "May 2024", "direct": 18400, "online": 0, "rent": 52000, "income": 70400, "exp": 13000, "profit": 57400}, {"month": "June 2024", "direct": 13400, "online": 1169, "rent": 52300, "income": 66869, "exp": 20966, "profit": 45903}, {"month": "July 2024", "direct": 33375, "online": 0, "rent": 59000, "income": 92375, "exp": 13000, "profit": 79375}, {"month": "Aug. 24", "direct": 21282, "online": 989, "rent": 86500, "income": 108771, "exp": 24296, "profit": 84475}, {"month": "Sep. 24", "direct": 14000, "online": 1637, "rent": 72500, "income": 88137, "exp": 17000, "profit": 71137}, {"month": "Oct. 24", "direct": 13050, "online": 0, "rent": 76000, "income": 89050, "exp": 26984, "profit": 62066}, {"month": "Nov. 24", "direct": 27200, "online": 1602, "rent": 83000, "income": 111802, "exp": 14000, "profit": 97802}, {"month": "Dec. 24", "direct": 79325, "online": 1950, "rent": 72657, "income": 153932, "exp": 25741, "profit": 128191}, {"month": "Jan. 25", "direct": 39430, "online": 1183, "rent": 52500, "income": 93113, "exp": 23654, "profit": 69459}, {"month": "Feb. 25", "direct": 77000, "online": 14204, "rent": 48000, "income": 139204, "exp": 19022, "profit": 120182}, {"month": "Mar. 25", "direct": 14100, "online": 3520, "rent": 55500, "income": 73120, "exp": 19475, "profit": 53645}, {"month": "Apr. 25", "direct": 13850, "online": 0, "rent": 54500, "income": 68350, "exp": 20239, "profit": 48111}, {"month": "May. 25", "direct": 30700, "online": 347, "rent": 73300, "income": 104347, "exp": 21826, "profit": 82521}, {"month": "Jun. 25", "direct": 11900, "online": 0, "rent": 90300, "income": 102200, "exp": 31226, "profit": 70974}, {"month": "Jul. 25", "direct": 9350, "online": 0, "rent": 87000, "income": 96350, "exp": 22704, "profit": 73646}, {"month": "Aug. 25", "direct": 19550, "online": 2086, "rent": 79500, "income": 101136, "exp": 16000, "profit": 85136}, {"month": "Sep. 25", "direct": 18150, "online": 698, "rent": 67000, "income": 85848, "exp": 27417, "profit": 58431}, {"month": "Oct. 25", "direct": 83900, "online": 7575, "rent": 52500, "income": 143975, "exp": 45000, "profit": 98975}, {"month": "Nov. 25", "direct": 20300, "online": 0, "rent": 61000, "income": 81300, "exp": 17000, "profit": 64300}, {"month": "Dec. 25", "direct": 113400, "online": 0, "rent": 76500, "income": 189900, "exp": 0, "profit": 189900}, {"month": "Jan. 26", "direct": 0, "online": 0, "rent": 0, "income": 0, "exp": 0, "profit": 0}, {"month": "Feb. 26", "direct": 0, "online": 0, "rent": 0, "income": 0, "exp": 0, "profit": 0}, {"month": "Mar. 26", "direct": 0, "online": 0, "rent": 0, "income": 0, "exp": 0, "profit": 0}, {"month": "Apr. 26", "direct": 0, "online": 0, "rent": 0, "income": 0, "exp": 0, "profit": 0}]};
+/* ADMIN ANALYTICS DATA (Jan 2024 - Dec 2026, from summarized accounts & expenses sheets) */
+var INCOME_EXP_DATA = {"UP": [{"ym": "2024-01", "year": 2024, "m": 1, "month": "Jan 2024", "direct": 35700, "cash": 0, "online": 35700, "rent": 6500, "agoda": 0, "mmt": 0, "ota": 5774, "income": 47974, "light": 4328, "salary": 12000, "opExp": 16328, "misc": 0, "exp": 16328}, {"ym": "2024-02", "year": 2024, "m": 2, "month": "Feb 2024", "direct": 29850, "cash": 0, "online": 29850, "rent": 6500, "agoda": 0, "mmt": 0, "ota": 5889, "income": 42239, "light": 0, "salary": 12000, "opExp": 12000, "misc": 0, "exp": 12000}, {"ym": "2024-03", "year": 2024, "m": 3, "month": "Mar 2024", "direct": 60950, "cash": 0, "online": 60950, "rent": 14500, "agoda": 0, "mmt": 0, "ota": 16924, "income": 92374, "light": 6308, "salary": 12000, "opExp": 18308, "misc": 0, "exp": 18308}, {"ym": "2024-04", "year": 2024, "m": 4, "month": "Apr 2024", "direct": 19750, "cash": 0, "online": 19750, "rent": 16500, "agoda": 0, "mmt": 0, "ota": 6376, "income": 42626, "light": 0, "salary": 13000, "opExp": 13000, "misc": 0, "exp": 13000}, {"ym": "2024-05", "year": 2024, "m": 5, "month": "May 2024", "direct": 29100, "cash": 0, "online": 29100, "rent": 42000, "agoda": 0, "mmt": 0, "ota": 7177, "income": 78277, "light": 5843, "salary": 13000, "opExp": 18843, "misc": 0, "exp": 18843}, {"ym": "2024-06", "year": 2024, "m": 6, "month": "Jun 2024", "direct": 29950, "cash": 0, "online": 29950, "rent": 28000, "agoda": 0, "mmt": 0, "ota": 513, "income": 58463, "light": 0, "salary": 13000, "opExp": 13000, "misc": 0, "exp": 13000}, {"ym": "2024-07", "year": 2024, "m": 7, "month": "Jul 2024", "direct": 43800, "cash": 0, "online": 43800, "rent": 48000, "agoda": 0, "mmt": 0, "ota": 1600, "income": 93400, "light": 12581, "salary": 13000, "opExp": 25581, "misc": 0, "exp": 25581}, {"ym": "2024-08", "year": 2024, "m": 8, "month": "Aug 2024", "direct": 34050, "cash": 0, "online": 34050, "rent": 23000, "agoda": 0, "mmt": 0, "ota": 7030, "income": 64080, "light": 2156, "salary": 13000, "opExp": 15156, "misc": 0, "exp": 15156}, {"ym": "2024-09", "year": 2024, "m": 9, "month": "Sep 2024", "direct": 29280, "cash": 0, "online": 29280, "rent": 53500, "agoda": 0, "mmt": 0, "ota": 0, "income": 82780, "light": 17845, "salary": 13000, "opExp": 30845, "misc": 0, "exp": 30845}, {"ym": "2024-10", "year": 2024, "m": 10, "month": "Oct 2024", "direct": 26781, "cash": 0, "online": 26781, "rent": 29500, "agoda": 0, "mmt": 0, "ota": 3309, "income": 59590, "light": 1267, "salary": 13000, "opExp": 14267, "misc": 0, "exp": 14267}, {"ym": "2024-11", "year": 2024, "m": 11, "month": "Nov 2024", "direct": 158727, "cash": 0, "online": 158727, "rent": 29500, "agoda": 0, "mmt": 0, "ota": 16777, "income": 205004, "light": 11342, "salary": 14000, "opExp": 25342, "misc": 0, "exp": 25342}, {"ym": "2024-12", "year": 2024, "m": 12, "month": "Dec 2024", "direct": 120552, "cash": 0, "online": 120552, "rent": 13000, "agoda": 0, "mmt": 0, "ota": 13802, "income": 147354, "light": 1722, "salary": 14000, "opExp": 15722, "misc": 0, "exp": 15722}, {"ym": "2025-01", "year": 2025, "m": 1, "month": "Jan 2025", "direct": 47344, "cash": 0, "online": 47344, "rent": 6500, "agoda": 0, "mmt": 0, "ota": 1684, "income": 55528, "light": 1755, "salary": 14000, "opExp": 15755, "misc": 0, "exp": 15755}, {"ym": "2025-02", "year": 2025, "m": 2, "month": "Feb 2025", "direct": 52250, "cash": 0, "online": 52250, "rent": 14000, "agoda": 0, "mmt": 0, "ota": 10609, "income": 76859, "light": 2411, "salary": 15000, "opExp": 17411, "misc": 0, "exp": 17411}, {"ym": "2025-03", "year": 2025, "m": 3, "month": "Mar 2025", "direct": 16100, "cash": 0, "online": 16100, "rent": 14000, "agoda": 0, "mmt": 0, "ota": 0, "income": 30100, "light": 1639, "salary": 15000, "opExp": 16639, "misc": 0, "exp": 16639}, {"ym": "2025-04", "year": 2025, "m": 4, "month": "Apr 2025", "direct": 29600, "cash": 0, "online": 29600, "rent": 14000, "agoda": 0, "mmt": 0, "ota": 752, "income": 44352, "light": 1403, "salary": 15000, "opExp": 16403, "misc": 0, "exp": 16403}, {"ym": "2025-05", "year": 2025, "m": 5, "month": "May 2025", "direct": 34834, "cash": 0, "online": 34834, "rent": 24000, "agoda": 0, "mmt": 0, "ota": 0, "income": 58834, "light": 3087, "salary": 15000, "opExp": 18087, "misc": 0, "exp": 18087}, {"ym": "2025-06", "year": 2025, "m": 6, "month": "Jun 2025", "direct": 54400, "cash": 0, "online": 54400, "rent": 21250, "agoda": 0, "mmt": 0, "ota": 784, "income": 76434, "light": 1596, "salary": 15000, "opExp": 16596, "misc": 0, "exp": 16596}, {"ym": "2025-07", "year": 2025, "m": 7, "month": "Jul 2025", "direct": 28100, "cash": 0, "online": 28100, "rent": 20500, "agoda": 0, "mmt": 0, "ota": 784, "income": 49384, "light": 3321, "salary": 15000, "opExp": 18321, "misc": 0, "exp": 18321}, {"ym": "2025-08", "year": 2025, "m": 8, "month": "Aug 2025", "direct": 81200, "cash": 0, "online": 81200, "rent": 31000, "agoda": 0, "mmt": 0, "ota": 1965, "income": 114165, "light": 0, "salary": 15000, "opExp": 15000, "misc": 180000, "exp": 195000}, {"ym": "2025-09", "year": 2025, "m": 9, "month": "Sep 2025", "direct": 35200, "cash": 0, "online": 35200, "rent": 31500, "agoda": 0, "mmt": 0, "ota": 400, "income": 67100, "light": 1087, "salary": 15000, "opExp": 16087, "misc": 0, "exp": 16087}, {"ym": "2025-10", "year": 2025, "m": 10, "month": "Oct 2025", "direct": 90350, "cash": 0, "online": 90350, "rent": 24000, "agoda": 0, "mmt": 0, "ota": 4580, "income": 118930, "light": 0, "salary": 21000, "opExp": 21000, "misc": 0, "exp": 21000}, {"ym": "2025-11", "year": 2025, "m": 11, "month": "Nov 2025", "direct": 48300, "cash": 0, "online": 48300, "rent": 13000, "agoda": 0, "mmt": 0, "ota": 0, "income": 61300, "light": 0, "salary": 30000, "opExp": 30000, "misc": 0, "exp": 30000}, {"ym": "2025-12", "year": 2025, "m": 12, "month": "Dec 2025", "direct": 167100, "cash": 0, "online": 167100, "rent": 13000, "agoda": 0, "mmt": 0, "ota": 0, "income": 180100, "light": 0, "salary": 30000, "opExp": 30000, "misc": 0, "exp": 30000}, {"ym": "2026-01", "year": 2026, "m": 1, "month": "Jan 2026", "direct": 116470, "cash": 14950, "online": 101520, "rent": 6500, "agoda": 10319, "mmt": 11770, "ota": 22089, "income": 145059, "light": 0, "salary": 30000, "opExp": 30000, "misc": 0, "exp": 30000}, {"ym": "2026-02", "year": 2026, "m": 2, "month": "Feb 2026", "direct": 80120, "cash": 12350, "online": 67770, "rent": 6500, "agoda": 15151, "mmt": 3738, "ota": 18889, "income": 105509, "light": 0, "salary": 30000, "opExp": 30000, "misc": 0, "exp": 30000}, {"ym": "2026-03", "year": 2026, "m": 3, "month": "Mar 2026", "direct": 66480, "cash": 19220, "online": 47260, "rent": 16500, "agoda": 5117, "mmt": 3822, "ota": 8939, "income": 91919, "light": 0, "salary": 30000, "opExp": 30000, "misc": 0, "exp": 30000}, {"ym": "2026-04", "year": 2026, "m": 4, "month": "Apr 2026", "direct": 62100, "cash": 20250, "online": 41850, "rent": 13000, "agoda": 4095, "mmt": 1422, "ota": 5517, "income": 80617, "light": 0, "salary": 30000, "opExp": 30000, "misc": 0, "exp": 30000}, {"ym": "2026-05", "year": 2026, "m": 5, "month": "May 2026", "direct": 65200, "cash": 15400, "online": 49800, "rent": 13000, "agoda": 573, "mmt": 1015, "ota": 1588, "income": 79788, "light": 0, "salary": 30000, "opExp": 30000, "misc": 0, "exp": 30000}, {"ym": "2026-06", "year": 2026, "m": 6, "month": "Jun 2026", "direct": 96250, "cash": 22950, "online": 73300, "rent": 24000, "agoda": 1719, "mmt": 534, "ota": 2253, "income": 122503, "light": 0, "salary": 30000, "opExp": 30000, "misc": 1000000, "exp": 1030000}, {"ym": "2026-07", "year": 2026, "m": 7, "month": "Jul 2026", "direct": 118700, "cash": 37700, "online": 81000, "rent": 23000, "agoda": 1147, "mmt": 763, "ota": 1910, "income": 143610, "light": 0, "salary": 30000, "opExp": 30000, "misc": 0, "exp": 30000}, {"ym": "2026-08", "year": 2026, "m": 8, "month": "Aug 2026", "direct": 109730, "cash": 25100, "online": 84630, "rent": 27500, "agoda": 4767, "mmt": 2126, "ota": 6893, "income": 144123, "light": 0, "salary": 30000, "opExp": 30000, "misc": 0, "exp": 30000}, {"ym": "2026-09", "year": 2026, "m": 9, "month": "Sep 2026", "direct": 148428, "cash": 34900, "online": 113528, "rent": 17500, "agoda": 15266, "mmt": 11674, "ota": 26940, "income": 192868, "light": 0, "salary": 30000, "opExp": 30000, "misc": 0, "exp": 30000}, {"ym": "2026-10", "year": 2026, "m": 10, "month": "Oct 2026", "direct": 127250, "cash": 19550, "online": 107700, "rent": 17500, "agoda": 7792, "mmt": 3205, "ota": 10997, "income": 155747, "light": 0, "salary": 30000, "opExp": 30000, "misc": 0, "exp": 30000}, {"ym": "2026-11", "year": 2026, "m": 11, "month": "Nov 2026", "direct": 154250, "cash": 21600, "online": 132650, "rent": 17500, "agoda": 3035, "mmt": 32123, "ota": 35158, "income": 206908, "light": 0, "salary": 30000, "opExp": 30000, "misc": 0, "exp": 30000}, {"ym": "2026-12", "year": 2026, "m": 12, "month": "Dec 2026", "direct": 231050, "cash": 8700, "online": 222350, "rent": 17500, "agoda": 19329, "mmt": 5722, "ota": 25051, "income": 273601, "light": 0, "salary": 30000, "opExp": 30000, "misc": 0, "exp": 30000}], "GV": [{"ym": "2024-01", "year": 2024, "m": 1, "month": "Jan 2024", "direct": 39343, "cash": 0, "online": 39343, "rent": 58000, "agoda": 0, "mmt": 0, "ota": 8302, "income": 105645, "light": 0, "salary": 13000, "opExp": 13000, "misc": 0, "exp": 13000}, {"ym": "2024-02", "year": 2024, "m": 2, "month": "Feb 2024", "direct": 5150, "cash": 0, "online": 5150, "rent": 42800, "agoda": 0, "mmt": 0, "ota": 4405, "income": 52355, "light": 0, "salary": 18320, "opExp": 18320, "misc": 0, "exp": 18320}, {"ym": "2024-03", "year": 2024, "m": 3, "month": "Mar 2024", "direct": 3350, "cash": 0, "online": 3350, "rent": 50600, "agoda": 0, "mmt": 0, "ota": 7903, "income": 61853, "light": 0, "salary": 63000, "opExp": 63000, "misc": 0, "exp": 63000}, {"ym": "2024-04", "year": 2024, "m": 4, "month": "Apr 2024", "direct": 14500, "cash": 0, "online": 14500, "rent": 49575, "agoda": 0, "mmt": 0, "ota": 2500, "income": 66575, "light": 0, "salary": 20617, "opExp": 20617, "misc": 0, "exp": 20617}, {"ym": "2024-05", "year": 2024, "m": 5, "month": "May 2024", "direct": 18400, "cash": 0, "online": 18400, "rent": 52000, "agoda": 0, "mmt": 0, "ota": 0, "income": 70400, "light": 0, "salary": 13000, "opExp": 13000, "misc": 0, "exp": 13000}, {"ym": "2024-06", "year": 2024, "m": 6, "month": "Jun 2024", "direct": 13400, "cash": 0, "online": 13400, "rent": 52300, "agoda": 0, "mmt": 0, "ota": 1169, "income": 66869, "light": 0, "salary": 20966, "opExp": 20966, "misc": 0, "exp": 20966}, {"ym": "2024-07", "year": 2024, "m": 7, "month": "Jul 2024", "direct": 33375, "cash": 0, "online": 33375, "rent": 59000, "agoda": 0, "mmt": 0, "ota": 0, "income": 92375, "light": 0, "salary": 13000, "opExp": 13000, "misc": 0, "exp": 13000}, {"ym": "2024-08", "year": 2024, "m": 8, "month": "Aug 2024", "direct": 21282, "cash": 0, "online": 21282, "rent": 86500, "agoda": 0, "mmt": 0, "ota": 989, "income": 108771, "light": 0, "salary": 24296, "opExp": 24296, "misc": 180000, "exp": 204296}, {"ym": "2024-09", "year": 2024, "m": 9, "month": "Sep 2024", "direct": 14000, "cash": 0, "online": 14000, "rent": 72500, "agoda": 0, "mmt": 0, "ota": 1637, "income": 88137, "light": 0, "salary": 17000, "opExp": 17000, "misc": 0, "exp": 17000}, {"ym": "2024-10", "year": 2024, "m": 10, "month": "Oct 2024", "direct": 13050, "cash": 0, "online": 13050, "rent": 76000, "agoda": 0, "mmt": 0, "ota": 0, "income": 89050, "light": 0, "salary": 26984, "opExp": 26984, "misc": 0, "exp": 26984}, {"ym": "2024-11", "year": 2024, "m": 11, "month": "Nov 2024", "direct": 27200, "cash": 0, "online": 27200, "rent": 83000, "agoda": 0, "mmt": 0, "ota": 1602, "income": 111802, "light": 0, "salary": 14000, "opExp": 14000, "misc": 0, "exp": 14000}, {"ym": "2024-12", "year": 2024, "m": 12, "month": "Dec 2024", "direct": 79325, "cash": 0, "online": 79325, "rent": 72657, "agoda": 0, "mmt": 0, "ota": 1950, "income": 153932, "light": 0, "salary": 25741, "opExp": 25741, "misc": 0, "exp": 25741}, {"ym": "2025-01", "year": 2025, "m": 1, "month": "Jan 2025", "direct": 39430, "cash": 0, "online": 39430, "rent": 52500, "agoda": 0, "mmt": 0, "ota": 1183, "income": 93113, "light": 0, "salary": 23654, "opExp": 23654, "misc": 0, "exp": 23654}, {"ym": "2025-02", "year": 2025, "m": 2, "month": "Feb 2025", "direct": 77000, "cash": 0, "online": 77000, "rent": 48000, "agoda": 0, "mmt": 0, "ota": 14204, "income": 139204, "light": 0, "salary": 19022, "opExp": 19022, "misc": 0, "exp": 19022}, {"ym": "2025-03", "year": 2025, "m": 3, "month": "Mar 2025", "direct": 14100, "cash": 0, "online": 14100, "rent": 55500, "agoda": 0, "mmt": 0, "ota": 3520, "income": 73120, "light": 0, "salary": 19475, "opExp": 19475, "misc": 0, "exp": 19475}, {"ym": "2025-04", "year": 2025, "m": 4, "month": "Apr 2025", "direct": 13850, "cash": 0, "online": 13850, "rent": 54500, "agoda": 0, "mmt": 0, "ota": 0, "income": 68350, "light": 0, "salary": 20239, "opExp": 20239, "misc": 0, "exp": 20239}, {"ym": "2025-05", "year": 2025, "m": 5, "month": "May 2025", "direct": 30700, "cash": 0, "online": 30700, "rent": 73300, "agoda": 0, "mmt": 0, "ota": 347, "income": 104347, "light": 0, "salary": 21826, "opExp": 21826, "misc": 0, "exp": 21826}, {"ym": "2025-06", "year": 2025, "m": 6, "month": "Jun 2025", "direct": 11900, "cash": 0, "online": 11900, "rent": 90300, "agoda": 0, "mmt": 0, "ota": 0, "income": 102200, "light": 0, "salary": 31226, "opExp": 31226, "misc": 0, "exp": 31226}, {"ym": "2025-07", "year": 2025, "m": 7, "month": "Jul 2025", "direct": 9350, "cash": 0, "online": 9350, "rent": 87000, "agoda": 0, "mmt": 0, "ota": 0, "income": 96350, "light": 0, "salary": 22704, "opExp": 22704, "misc": 0, "exp": 22704}, {"ym": "2025-08", "year": 2025, "m": 8, "month": "Aug 2025", "direct": 19550, "cash": 0, "online": 19550, "rent": 79500, "agoda": 0, "mmt": 0, "ota": 2086, "income": 101136, "light": 0, "salary": 16000, "opExp": 16000, "misc": 0, "exp": 16000}, {"ym": "2025-09", "year": 2025, "m": 9, "month": "Sep 2025", "direct": 18150, "cash": 0, "online": 18150, "rent": 67000, "agoda": 0, "mmt": 0, "ota": 698, "income": 85848, "light": 0, "salary": 27417, "opExp": 27417, "misc": 0, "exp": 27417}, {"ym": "2025-10", "year": 2025, "m": 10, "month": "Oct 2025", "direct": 83900, "cash": 0, "online": 83900, "rent": 52500, "agoda": 0, "mmt": 0, "ota": 7575, "income": 143975, "light": 0, "salary": 45000, "opExp": 45000, "misc": 0, "exp": 45000}, {"ym": "2025-11", "year": 2025, "m": 11, "month": "Nov 2025", "direct": 20300, "cash": 0, "online": 20300, "rent": 61000, "agoda": 0, "mmt": 0, "ota": 0, "income": 81300, "light": 0, "salary": 17000, "opExp": 17000, "misc": 0, "exp": 17000}, {"ym": "2025-12", "year": 2025, "m": 12, "month": "Dec 2025", "direct": 113400, "cash": 0, "online": 113400, "rent": 76500, "agoda": 0, "mmt": 0, "ota": 0, "income": 189900, "light": 0, "salary": 30000, "opExp": 30000, "misc": 0, "exp": 30000}, {"ym": "2026-01", "year": 2026, "m": 1, "month": "Jan 2026", "direct": 116450, "cash": 31600, "online": 84850, "rent": 58000, "agoda": 0, "mmt": 3357, "ota": 3357, "income": 177807, "light": 0, "salary": 30000, "opExp": 30000, "misc": 0, "exp": 30000}, {"ym": "2026-02", "year": 2026, "m": 2, "month": "Feb 2026", "direct": 59300, "cash": 11700, "online": 47600, "rent": 65500, "agoda": 0, "mmt": 0, "ota": 0, "income": 124800, "light": 0, "salary": 30000, "opExp": 30000, "misc": 0, "exp": 30000}, {"ym": "2026-03", "year": 2026, "m": 3, "month": "Mar 2026", "direct": 75960, "cash": 22600, "online": 53360, "rent": 52500, "agoda": 0, "mmt": 2136, "ota": 2136, "income": 130596, "light": 0, "salary": 30000, "opExp": 30000, "misc": 0, "exp": 30000}, {"ym": "2026-04", "year": 2026, "m": 4, "month": "Apr 2026", "direct": 77040, "cash": 20700, "online": 56340, "rent": 66000, "agoda": 0, "mmt": 0, "ota": 0, "income": 143040, "light": 0, "salary": 30000, "opExp": 30000, "misc": 0, "exp": 30000}, {"ym": "2026-05", "year": 2026, "m": 5, "month": "May 2026", "direct": 57800, "cash": 4000, "online": 53800, "rent": 52000, "agoda": 0, "mmt": 0, "ota": 0, "income": 109800, "light": 0, "salary": 30000, "opExp": 30000, "misc": 0, "exp": 30000}, {"ym": "2026-06", "year": 2026, "m": 6, "month": "Jun 2026", "direct": 21800, "cash": 0, "online": 21800, "rent": 41500, "agoda": 0, "mmt": 0, "ota": 0, "income": 63300, "light": 0, "salary": 30000, "opExp": 30000, "misc": 0, "exp": 30000}, {"ym": "2026-07", "year": 2026, "m": 7, "month": "Jul 2026", "direct": 20100, "cash": 0, "online": 20100, "rent": 71500, "agoda": 0, "mmt": 0, "ota": 0, "income": 91600, "light": 0, "salary": 30000, "opExp": 30000, "misc": 0, "exp": 30000}, {"ym": "2026-08", "year": 2026, "m": 8, "month": "Aug 2026", "direct": 30424, "cash": 0, "online": 30424, "rent": 66500, "agoda": 0, "mmt": 0, "ota": 0, "income": 96924, "light": 0, "salary": 30000, "opExp": 30000, "misc": 0, "exp": 30000}, {"ym": "2026-09", "year": 2026, "m": 9, "month": "Sep 2026", "direct": 57342, "cash": 4250, "online": 53092, "rent": 91500, "agoda": 0, "mmt": 5036, "ota": 5036, "income": 153878, "light": 0, "salary": 30000, "opExp": 30000, "misc": 0, "exp": 30000}, {"ym": "2026-10", "year": 2026, "m": 10, "month": "Oct 2026", "direct": 111823, "cash": 9750, "online": 102073, "rent": 58500, "agoda": 0, "mmt": 1831, "ota": 1831, "income": 172154, "light": 0, "salary": 30000, "opExp": 30000, "misc": 0, "exp": 30000}, {"ym": "2026-11", "year": 2026, "m": 11, "month": "Nov 2026", "direct": 192264, "cash": 41300, "online": 150964, "rent": 71500, "agoda": 0, "mmt": 1146, "ota": 1146, "income": 264910, "light": 0, "salary": 30000, "opExp": 30000, "misc": 0, "exp": 30000}, {"ym": "2026-12", "year": 2026, "m": 12, "month": "Dec 2026", "direct": 179850, "cash": 25900, "online": 153950, "rent": 31500, "agoda": 0, "mmt": 18236, "ota": 18236, "income": 229586, "light": 0, "salary": 30000, "opExp": 30000, "misc": 0, "exp": 30000}]};
 
 var currentAnalyticsProp = "ALL";
+var currentAnalyticsYear = "ALL";
+var anCharts = { trend: null, yoy: null, channel: null, quarter: null };
 
 function formatINR(num) {
   var n = Math.round(num || 0);
   var sign = n < 0 ? "-" : "";
   return sign + "₹" + Math.abs(n).toLocaleString("en-IN");
 }
+function formatShortINR(num) {
+  var a = Math.abs(num || 0);
+  var s = num < 0 ? "-" : "";
+  if (a >= 100000) return s + "₹" + (a / 100000).toFixed(1) + "L";
+  if (a >= 1000) return s + "₹" + (a / 1000).toFixed(0) + "k";
+  return s + "₹" + Math.round(a);
+}
 
 function setAnalyticsProp(prop) {
   currentAnalyticsProp = prop;
-  var ids = ["anAll", "anGV", "anUP"];
-  for (var i = 0; i < ids.length; i++) {
-    var el = document.getElementById(ids[i]);
+  ["anAll", "anGV", "anUP"].forEach(function(id) {
+    var el = document.getElementById(id);
     if (el) el.classList.remove("active");
-  }
-  if (prop === "ALL" && document.getElementById("anAll")) document.getElementById("anAll").classList.add("active");
-  if (prop === "GV" && document.getElementById("anGV")) document.getElementById("anGV").classList.add("active");
-  if (prop === "UP" && document.getElementById("anUP")) document.getElementById("anUP").classList.add("active");
+  });
+  var map = { ALL: "anAll", GV: "anGV", UP: "anUP" };
+  if (document.getElementById(map[prop])) document.getElementById(map[prop]).classList.add("active");
   renderAnalytics();
+}
+
+function setAnalyticsYear(yr) {
+  currentAnalyticsYear = yr;
+  ["anYrAll", "anYr2026", "anYr2025", "anYr2024"].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.classList.remove("active");
+  });
+  var map = { ALL: "anYrAll", 2026: "anYr2026", 2025: "anYr2025", 2024: "anYr2024" };
+  if (document.getElementById(map[yr])) document.getElementById(map[yr]).classList.add("active");
+  renderAnalytics();
+}
+
+function getPropRows(prop) {
+  if (prop === "GV") return INCOME_EXP_DATA.GV.slice();
+  if (prop === "UP") return INCOME_EXP_DATA.UP.slice();
+  var out = [];
+  for (var i = 0; i < INCOME_EXP_DATA.UP.length; i++) {
+    var u = INCOME_EXP_DATA.UP[i];
+    var g = INCOME_EXP_DATA.GV[i];
+    out.push({
+      ym: u.ym, year: u.year, m: u.m, month: u.month,
+      direct: u.direct + g.direct,
+      cash: u.cash + g.cash,
+      online: u.online + g.online,
+      rent: u.rent + g.rent,
+      agoda: u.agoda + g.agoda,
+      mmt: u.mmt + g.mmt,
+      ota: u.ota + g.ota,
+      income: u.income + g.income,
+      light: u.light + g.light,
+      salary: u.salary + g.salary,
+      opExp: u.opExp + g.opExp,
+      misc: u.misc + g.misc,
+      exp: u.exp + g.exp
+    });
+  }
+  return out;
+}
+
+function linearRegression(ys) {
+  var n = ys.length;
+  var sx = 0, sy = 0, sxy = 0, sxx = 0;
+  for (var i = 0; i < n; i++) {
+    sx += i; sy += ys[i]; sxy += i * ys[i]; sxx += i * i;
+  }
+  var slope = (n * sxy - sx * sy) / (n * sxx - sx * sx || 1);
+  var intercept = (sy - slope * sx) / n;
+  return { slope: slope, intercept: intercept };
 }
 
 function renderAnalytics() {
   var kpiEl = document.getElementById("analyticsKpis");
-  var capexEl = document.getElementById("capexTrackerCard");
+  var forecastEl = document.getElementById("anForecastBanner");
   var yoyEl = document.getElementById("yoyTableWrap");
-  var chartEl = document.getElementById("analyticsChart");
   var tableEl = document.getElementById("analyticsTableWrap");
-  if (!kpiEl || !chartEl || !tableEl) return;
+  if (!kpiEl || !tableEl) return;
 
-  var rows = [];
-  if (currentAnalyticsProp === "GV") rows = INCOME_EXP_DATA.GV.slice();
-  else if (currentAnalyticsProp === "UP") rows = INCOME_EXP_DATA.UP.slice();
-  else {
-    var len = Math.max(INCOME_EXP_DATA.GV.length, INCOME_EXP_DATA.UP.length);
-    for (var i = 0; i < len; i++) {
-      var g = INCOME_EXP_DATA.GV[i] || { month: "", direct: 0, online: 0, rent: 0, income: 0, exp: 0, profit: 0 };
-      var u = INCOME_EXP_DATA.UP[i] || { month: "", direct: 0, online: 0, rent: 0, income: 0, exp: 0, profit: 0 };
-      var inc = g.income + u.income;
-      var exp = g.exp + u.exp;
-      // If income exists but expenses are blank/0 (e.g. Jan-Mar 2026), estimate baseline ₹65,000 (4 staff x 15k + 5k light)
-      var estExp = (exp === 0 && inc > 0) ? 65000 : exp;
-      rows.push({
-        month: g.month || u.month,
-        direct: g.direct + u.direct,
-        online: g.online + u.online,
-        rent: g.rent + u.rent,
-        income: inc,
-        exp: exp,
-        estExp: estExp,
-        profit: inc - estExp,
-        isEst: (exp === 0 && inc > 0)
-      });
-    }
-  }
+  var includeCapex = document.getElementById("anIncludeCapex") && document.getElementById("anIncludeCapex").checked;
+  var allRows = getPropRows(currentAnalyticsProp);
+  var rows = currentAnalyticsYear === "ALL"
+    ? allRows
+    : allRows.filter(function(r) { return r.year === currentAnalyticsYear; });
 
-  var totInc = 0, totExp = 0, totProf = 0, nonZeroMonths = 0;
-  for (var j = 0; j < rows.length; j++) {
-    var rExp = rows[j].estExp !== undefined ? rows[j].estExp : rows[j].exp;
-    var rProf = rows[j].income - rExp;
-    totInc += rows[j].income;
-    totExp += rExp;
-    totProf += rProf;
-    if (rows[j].income > 0 || rExp > 0) nonZeroMonths++;
+  var totInc = 0, totOpEx = 0, totMisc = 0, totDirect = 0, totRent = 0, totOta = 0;
+  var best = null, worst = null;
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    totInc += r.income;
+    totOpEx += r.opExp;
+    totMisc += r.misc;
+    totDirect += r.direct;
+    totRent += r.rent;
+    totOta += r.ota;
+    if (!best || r.income > best.income) best = r;
+    if (!worst || r.income < worst.income) worst = r;
   }
-  var margin = totInc > 0 ? ((totProf / totInc) * 100).toFixed(1) : "0.0";
-  var avgProf = nonZeroMonths > 0 ? Math.round(totProf / nonZeroMonths) : 0;
+  var opProfit = totInc - totOpEx;
+  var netProfit = totInc - (totOpEx + totMisc);
+  var shownExp = includeCapex ? (totOpEx + totMisc) : totOpEx;
+  var shownProfit = includeCapex ? netProfit : opProfit;
+  var margin = totInc > 0 ? ((shownProfit / totInc) * 100).toFixed(1) : "0.0";
+  var avgInc = rows.length > 0 ? Math.round(totInc / rows.length) : 0;
 
   kpiEl.innerHTML =
-    "<div class='kpi-card'><div class='kpi-label'>Total Income</div><div class='kpi-val'>" + formatINR(totInc) + "</div></div>" +
-    "<div class='kpi-card'><div class='kpi-label'>Operating Expenses</div><div class='kpi-val exp'>" + formatINR(totExp) + "</div></div>" +
-    "<div class='kpi-card'><div class='kpi-label'>Operating Profit</div><div class='kpi-val profit'>" + formatINR(totProf) + "</div></div>" +
-    "<div class='kpi-card'><div class='kpi-label'>Margin / Avg Profit</div><div class='kpi-val'>" + margin + "% <span style='font-size:11px;color:#64748b;font-weight:600;'>(" + formatINR(avgProf) + "/mo)</span></div></div>";
+    "<div class='kpi-card'><div class='kpi-label'>Total Revenue</div><div class='kpi-val'>" + formatINR(totInc) + "</div><div style='font-size:10.5px;color:var(--agh-muted);margin-top:2px;'>Avg " + formatINR(avgInc) + "/mo</div></div>" +
+    "<div class='kpi-card'><div class='kpi-label'>" + (includeCapex ? "Total Exp (incl. CapEx)" : "Operating Expenses") + "</div><div class='kpi-val exp'>" + formatINR(shownExp) + "</div><div style='font-size:10.5px;color:var(--agh-muted);margin-top:2px;'>CapEx/MISC: " + formatINR(totMisc) + "</div></div>" +
+    "<div class='kpi-card'><div class='kpi-label'>" + (includeCapex ? "Net Profit" : "Operating Profit") + "</div><div class='kpi-val profit'>" + formatINR(shownProfit) + "</div><div style='font-size:10.5px;color:var(--agh-muted);margin-top:2px;'>Margin: " + margin + "%</div></div>" +
+    "<div class='kpi-card'><div class='kpi-label'>Best Month</div><div class='kpi-val' style='font-size:16px;'>" + (best ? best.month : "-") + "</div><div style='font-size:10.5px;color:#28734f;font-weight:700;margin-top:2px;'>" + (best ? formatINR(best.income) : "") + "</div></div>";
 
-  // CapEx Recovery Tracker (₹5L Solar + ₹10L Construction = ₹15L)
-  if (capexEl) {
-    var CAPEX_TOTAL = 1500000;
-    var recPct = Math.min(100, Math.max(0, Math.round((totProf / CAPEX_TOTAL) * 100)));
-    var netAfterCapex = totProf - CAPEX_TOTAL;
-    capexEl.innerHTML =
-      "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;'>" +
-        "<div style='font-size:13px;font-weight:700;color:#0f172a;'>CapEx Recovery Tracker (₹5L Solar + ₹10L Construction = ₹15,00,000)</div>" +
-        "<span class='badge badge-cap'>" + recPct + "% Covered</span>" +
+  // 2027 Forecast Banner (weighted YoY growth based on 2024->2025->2026)
+  var rev24 = 0, rev25 = 0, rev26 = 0, op26 = 0;
+  for (var k = 0; k < allRows.length; k++) {
+    if (allRows[k].year === 2024) rev24 += allRows[k].income;
+    if (allRows[k].year === 2025) rev25 += allRows[k].income;
+    if (allRows[k].year === 2026) { rev26 += allRows[k].income; op26 += (allRows[k].income - allRows[k].opExp); }
+  }
+  var yoy2526 = rev25 > 0 ? ((rev26 - rev25) / rev25) * 100 : 0;
+  // Conservative projection: blend recent trend capped between 5% and 25% growth
+  var projGrowth = Math.max(0.05, Math.min(0.25, (yoy2526 / 100) * 0.45));
+  var proj2027Rev = Math.round(rev26 * (1 + projGrowth));
+  var proj2027OpEx = 720000;
+  if (currentAnalyticsProp === "GV" || currentAnalyticsProp === "UP") proj2027OpEx = 360000;
+  var proj2027Profit = proj2027Rev - proj2027OpEx;
+
+  if (forecastEl) {
+    forecastEl.innerHTML =
+      "<div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;'>" +
+        "<div><div class='kpi-label'>2027 Full-Year Forecast (Trend-Adjusted)</div>" +
+        "<div style='font-size:15px;font-weight:800;color:var(--agh-ink);margin-top:3px;'>Projected Revenue: <span style='color:var(--agh-green);'>" + formatINR(proj2027Rev) + "</span> &middot; Est. Op. Profit: <span style='color:#28734f;'>" + formatINR(proj2027Profit) + "</span></div></div>" +
+        "<span class='badge badge-cap'>2026 YoY Growth: " + (yoy2526 >= 0 ? "+" : "") + yoy2526.toFixed(1) + "%</span>" +
       "</div>" +
-      "<div class='an-bar-track' style='height:12px;margin-bottom:6px;'><div class='an-bar-fill profit' style='width:" + recPct + "%;'></div></div>" +
-      "<div style='font-size:12px;color:#475569;'>Cumulative Operating Profit: <strong>" + formatINR(totProf) + "</strong> &middot; " +
-      (netAfterCapex >= 0 ? "<span style='color:#16a34a;font-weight:700;'>Surplus after CapEx: " + formatINR(netAfterCapex) + "</span>" : "Remaining to recover: <strong>" + formatINR(Math.abs(netAfterCapex)) + "</strong>") + "</div>";
+      "<div style='font-size:11px;color:var(--agh-muted);margin-top:4px;'>Projection assumes a conservative <strong>+" + (projGrowth * 100).toFixed(1) + "%</strong> uplift over 2026 (" + formatINR(rev26) + ") with baseline OpEx of " + formatINR(proj2027OpEx) + "/yr.</div>";
   }
 
-  // Month-by-Month YoY Comparison (April -> March)
-  if (yoyEl) {
-    var pair = document.getElementById("yoyPairSelect") ? document.getElementById("yoyPairSelect").value : "25-24";
-    var curStart = pair === "25-24" ? 24 : 12; // index 24 = Apr 25, index 12 = Apr 24
-    var prevStart = pair === "25-24" ? 12 : 0; // index 12 = Apr 24, index 0 = Apr 23
-    var curLabel = pair === "25-24" ? "FY 25–26" : "FY 24–25";
-    var prevLabel = pair === "25-24" ? "FY 24–25" : "FY 23–24";
+  // Charts via Chart.js
+  if (typeof Chart !== "undefined") {
+    var green = "#244b3d", gold = "#b28b4d", red = "#a9433c", sage = "#6f927f", lightGreen = "#95b0a0";
 
-    var yt = "<table class='an-table'><thead><tr>" +
-      "<th>Month</th><th>" + prevLabel + " Rev</th><th>" + curLabel + " Rev</th><th>Rev Δ</th>" +
-      "<th>" + prevLabel + " Profit</th><th>" + curLabel + " Profit</th><th>Profit Δ</th>" +
-      "</tr></thead><tbody>";
-    for (var mIdx = 0; mIdx < 12; mIdx++) {
-      var pr = rows[prevStart + mIdx];
-      var cr = rows[curStart + mIdx];
-      if (!pr || !cr) continue;
-      var mName = (cr.month || pr.month).split(/[\s.]+/)[0];
-      var prProf = pr.income - (pr.estExp !== undefined ? pr.estExp : pr.exp);
-      var crProf = cr.income - (cr.estExp !== undefined ? cr.estExp : cr.exp);
-      var revDiff = cr.income - pr.income;
-      var profDiff = crProf - prProf;
-      var revColor = revDiff >= 0 ? "color:#16a34a;" : "color:#dc2626;";
-      var profColor = profDiff >= 0 ? "color:#16a34a;" : "color:#dc2626;";
-      yt += "<tr><td>" + mName + (cr.isEst ? "*" : "") + "</td>" +
-        "<td>" + formatINR(pr.income) + "</td><td style='font-weight:700;'>" + formatINR(cr.income) + "</td>" +
-        "<td style='font-weight:700;" + revColor + "'>" + (revDiff >= 0 ? "+" : "") + formatINR(revDiff) + "</td>" +
-        "<td>" + formatINR(prProf) + "</td><td style='font-weight:700;'>" + formatINR(crProf) + "</td>" +
-        "<td style='font-weight:700;" + profColor + "'>" + (profDiff >= 0 ? "+" : "") + formatINR(profDiff) + "</td></tr>";
+    // 1. Trend + Forecast Chart (always show all 36 months + 6-month 2027 projection)
+    var incSeries = allRows.map(function(x) { return x.income; });
+    var profSeries = allRows.map(function(x) { return x.income - (includeCapex ? x.exp : x.opExp); });
+    var reg = linearRegression(incSeries);
+    var labels = allRows.map(function(x) { return x.month.replace("20", "'"); });
+    var trendLine = incSeries.map(function(_, idx) { return Math.max(0, Math.round(reg.intercept + reg.slope * idx)); });
+    var forecastLabels = ["Jan '27", "Feb '27", "Mar '27", "Apr '27", "May '27", "Jun '27"];
+    var fPad = new Array(incSeries.length - 1).fill(null);
+    var fSeries = fPad.concat([incSeries[incSeries.length - 1]]);
+    var allLabels = labels.concat(forecastLabels);
+    for (var f = 1; f <= 6; f++) {
+      // Seasonal base from same month in 2026 * (1 + projGrowth)
+      var sameMo26 = allRows.filter(function(r) { return r.year === 2026 && r.m === f; })[0];
+      var base = sameMo26 ? sameMo26.income : (reg.intercept + reg.slope * (incSeries.length + f));
+      fSeries.push(Math.round(base * (1 + projGrowth)));
+      trendLine.push(Math.max(0, Math.round(reg.intercept + reg.slope * (incSeries.length - 1 + f))));
     }
-    yt += "</tbody></table><div style='font-size:10.5px;color:#64748b;padding:6px 8px;'>*Estimated ₹65,000/mo baseline (4 staff × ₹15k + ₹5k electricity) applied where sheet expenses are ₹0.</div>";
+
+    if (anCharts.trend) anCharts.trend.destroy();
+    anCharts.trend = new Chart(document.getElementById("anTrendChart"), {
+      type: "line",
+      data: {
+        labels: allLabels,
+        datasets: [
+          { label: "Revenue", data: incSeries.concat(new Array(6).fill(null)), borderColor: green, backgroundColor: "rgba(36,75,61,0.12)", fill: true, tension: 0.3, pointRadius: 2.5 },
+          { label: includeCapex ? "Net Profit" : "Operating Profit", data: profSeries.concat(new Array(6).fill(null)), borderColor: "#28734f", borderWidth: 2, tension: 0.3, pointRadius: 2 },
+          { label: "Trend Line", data: trendLine, borderColor: gold, borderDash: [6, 5], borderWidth: 2, pointRadius: 0, fill: false },
+          { label: "2027 Forecast", data: fSeries, borderColor: red, borderDash: [4, 4], borderWidth: 2, pointRadius: 3, fill: false }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } },
+          tooltip: { callbacks: { label: function(c) { return c.dataset.label + ": " + formatINR(c.parsed.y); } } }
+        },
+        scales: {
+          y: { ticks: { callback: formatShortINR, font: { size: 10 } }, grid: { color: "#eceae1" } },
+          x: { ticks: { maxTicksLimit: 12, font: { size: 10 } }, grid: { display: false } }
+        }
+      }
+    });
+
+    // 2. YoY Grouped Bar Chart (Jan–Dec)
+    var mNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    var y24 = [], y25 = [], y26 = [];
+    for (var m = 1; m <= 12; m++) {
+      var r24 = allRows.find(function(x) { return x.year === 2024 && x.m === m; });
+      var r25 = allRows.find(function(x) { return x.year === 2025 && x.m === m; });
+      var r26 = allRows.find(function(x) { return x.year === 2026 && x.m === m; });
+      y24.push(r24 ? r24.income : 0);
+      y25.push(r25 ? r25.income : 0);
+      y26.push(r26 ? r26.income : 0);
+    }
+    if (anCharts.yoy) anCharts.yoy.destroy();
+    anCharts.yoy = new Chart(document.getElementById("anYoyChart"), {
+      type: "bar",
+      data: {
+        labels: mNames,
+        datasets: [
+          { label: "2024", data: y24, backgroundColor: "#c8d3cb", borderRadius: 4 },
+          { label: "2025", data: y25, backgroundColor: gold, borderRadius: 4 },
+          { label: "2026", data: y26, backgroundColor: green, borderRadius: 4 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } },
+          tooltip: { callbacks: { label: function(c) { return c.dataset.label + ": " + formatINR(c.parsed.y); } } }
+        },
+        scales: {
+          y: { ticks: { callback: formatShortINR, font: { size: 10 } }, grid: { color: "#eceae1" } },
+          x: { ticks: { font: { size: 10 } }, grid: { display: false } }
+        }
+      }
+    });
+
+    // 3. Revenue Mix Donut Chart
+    if (anCharts.channel) anCharts.channel.destroy();
+    anCharts.channel = new Chart(document.getElementById("anChannelChart"), {
+      type: "doughnut",
+      data: {
+        labels: ["Direct (Cash + Online)", "Monthly Rent", "OTAs (Agoda + MMT)"],
+        datasets: [{ data: [totDirect, totRent, totOta], backgroundColor: [green, gold, sage], borderWidth: 2, borderColor: "#fffefa" }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, cutout: "58%",
+        plugins: {
+          legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } },
+          tooltip: {
+            callbacks: {
+              label: function(c) {
+                var pct = totInc > 0 ? ((c.parsed / totInc) * 100).toFixed(1) : "0.0";
+                return c.label + ": " + formatINR(c.parsed) + " (" + pct + "%)";
+              }
+            }
+          }
+        }
+      }
+    });
+
+    // 4. Quarterly Seasonality Bar Chart
+    var qTotals = [0, 0, 0, 0], qCounts = [0, 0, 0, 0];
+    for (var qi = 0; qi < rows.length; qi++) {
+      var qIdx = Math.floor((rows[qi].m - 1) / 3);
+      qTotals[qIdx] += rows[qi].income;
+      qCounts[qIdx]++;
+    }
+    var qAvg = qTotals.map(function(t, idx) { return qCounts[idx] > 0 ? Math.round(t / qCounts[idx]) : 0; });
+    if (anCharts.quarter) anCharts.quarter.destroy();
+    anCharts.quarter = new Chart(document.getElementById("anQuarterChart"), {
+      type: "bar",
+      data: {
+        labels: ["Q1 (Jan–Mar)", "Q2 (Apr–Jun)", "Q3 (Jul–Sep)", "Q4 (Oct–Dec)"],
+        datasets: [{ label: "Avg Monthly Revenue", data: qAvg, backgroundColor: [lightGreen, "#c8d3cb", sage, green], borderRadius: 6 }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: function(c) { return "Avg/mo: " + formatINR(c.parsed.y); } } }
+        },
+        scales: {
+          y: { ticks: { callback: formatShortINR, font: { size: 10 } }, grid: { color: "#eceae1" } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  // YoY Comparison Table (Jan–Dec)
+  if (yoyEl) {
+    var mLabels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    var yt = "<table class='an-table'><thead><tr><th>Month</th><th>2024</th><th>2025</th><th>2026</th><th>25→26 %</th></tr></thead><tbody>";
+    for (var mo = 1; mo <= 12; mo++) {
+      var a = allRows.find(function(x) { return x.year === 2024 && x.m === mo; }) || { income: 0 };
+      var b = allRows.find(function(x) { return x.year === 2025 && x.m === mo; }) || { income: 0 };
+      var c = allRows.find(function(x) { return x.year === 2026 && x.m === mo; }) || { income: 0 };
+      var growth = b.income > 0 ? (((c.income - b.income) / b.income) * 100).toFixed(0) : "0";
+      var gColor = parseFloat(growth) >= 0 ? "color:#28734f;" : "color:#a9433c;";
+      yt += "<tr><td>" + mLabels[mo - 1] + "</td><td>" + formatINR(a.income) + "</td><td>" + formatINR(b.income) + "</td>" +
+        "<td style='font-weight:700;'>" + formatINR(c.income) + "</td>" +
+        "<td style='font-weight:700;" + gColor + "'>" + (parseFloat(growth) >= 0 ? "+" : "") + growth + "%</td></tr>";
+    }
+    yt += "</tbody></table>";
     yoyEl.innerHTML = yt;
   }
 
-  // Bar chart for last 12 active months
-  var activeRows = rows.filter(function(r) { return r.income > 0 || (r.estExp || r.exp) > 0; }).slice(-12);
-  var maxInc = 1;
-  for (var m = 0; m < activeRows.length; m++) {
-    if (activeRows[m].income > maxInc) maxInc = activeRows[m].income;
-  }
-  var chartHtml = "<div style='font-size:12px;font-weight:700;color:#0f172a;margin-bottom:8px;'>Last 12 Active Months (Revenue Bar)</div>";
-  for (var c = 0; c < activeRows.length; c++) {
-    var rr = activeRows[c];
-    var pct = Math.max(2, Math.round((rr.income / maxInc) * 100));
-    chartHtml += "<div class='an-bar-row'>" +
-      "<div>" + rr.month + "</div>" +
-      "<div class='an-bar-track'><div class='an-bar-fill' style='width:" + pct + "%;'></div></div>" +
-      "<div style='text-align:right;font-weight:700;'>" + formatINR(rr.income) + "</div>" +
-    "</div>";
-  }
-  chartEl.innerHTML = chartHtml;
-
-  // Monthly Breakdown Table (latest first)
+  // Full Monthly Ledger Table (latest first)
   var tbl = "<table class='an-table'><thead><tr>" +
-    "<th>Month</th><th>Direct</th><th>Online</th><th>Rent</th><th>Income</th><th>Expenses</th><th>Profit</th>" +
+    "<th>Month</th><th>Direct</th><th>Rent</th><th>OTAs</th><th>Revenue</th><th>OpEx</th><th>CapEx</th><th>" + (includeCapex ? "Net Profit" : "Op. Profit") + "</th><th>Margin</th>" +
     "</tr></thead><tbody>";
   for (var t = rows.length - 1; t >= 0; t--) {
     var x = rows[t];
-    var xExp = x.estExp !== undefined ? x.estExp : x.exp;
-    var xProf = x.income - xExp;
-    if (x.income === 0 && xExp === 0) continue;
-    var pColor = xProf < 0 ? "color:#dc2626;" : "color:#16a34a;";
-    tbl += "<tr><td>" + x.month + (x.isEst ? "*" : "") + "</td><td>" + formatINR(x.direct) + "</td><td>" + formatINR(x.online) + "</td>" +
-      "<td>" + formatINR(x.rent) + "</td><td style='font-weight:700;'>" + formatINR(x.income) + "</td>" +
-      "<td>" + formatINR(xExp) + "</td><td style='font-weight:700;" + pColor + "'>" + formatINR(xProf) + "</td></tr>";
+    var e = includeCapex ? x.exp : x.opExp;
+    var p = x.income - e;
+    var mg = x.income > 0 ? ((p / x.income) * 100).toFixed(0) + "%" : "0%";
+    var pCol = p < 0 ? "color:#a9433c;" : "color:#28734f;";
+    tbl += "<tr><td>" + x.month + "</td><td>" + formatINR(x.direct) + "</td><td>" + formatINR(x.rent) + "</td>" +
+      "<td>" + formatINR(x.ota) + "</td><td style='font-weight:700;'>" + formatINR(x.income) + "</td>" +
+      "<td>" + formatINR(x.opExp) + "</td><td>" + (x.misc ? formatINR(x.misc) : "-") + "</td>" +
+      "<td style='font-weight:700;" + pCol + "'>" + formatINR(p) + "</td><td>" + mg + "</td></tr>";
   }
   tbl += "</tbody></table>";
   tableEl.innerHTML = tbl;
