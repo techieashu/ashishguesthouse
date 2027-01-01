@@ -1430,6 +1430,8 @@ function setAnalyticsProp(prop) {
 
 function renderAnalytics() {
   var kpiEl = document.getElementById("analyticsKpis");
+  var capexEl = document.getElementById("capexTrackerCard");
+  var yoyEl = document.getElementById("yoyTableWrap");
   var chartEl = document.getElementById("analyticsChart");
   var tableEl = document.getElementById("analyticsTableWrap");
   if (!kpiEl || !chartEl || !tableEl) return;
@@ -1442,41 +1444,97 @@ function renderAnalytics() {
     for (var i = 0; i < len; i++) {
       var g = INCOME_EXP_DATA.GV[i] || { month: "", direct: 0, online: 0, rent: 0, income: 0, exp: 0, profit: 0 };
       var u = INCOME_EXP_DATA.UP[i] || { month: "", direct: 0, online: 0, rent: 0, income: 0, exp: 0, profit: 0 };
+      var inc = g.income + u.income;
+      var exp = g.exp + u.exp;
+      // If income exists but expenses are blank/0 (e.g. Jan-Mar 2026), estimate baseline ₹65,000 (4 staff x 15k + 5k light)
+      var estExp = (exp === 0 && inc > 0) ? 65000 : exp;
       rows.push({
         month: g.month || u.month,
         direct: g.direct + u.direct,
         online: g.online + u.online,
         rent: g.rent + u.rent,
-        income: g.income + u.income,
-        exp: g.exp + u.exp,
-        profit: g.profit + u.profit
+        income: inc,
+        exp: exp,
+        estExp: estExp,
+        profit: inc - estExp,
+        isEst: (exp === 0 && inc > 0)
       });
     }
   }
 
   var totInc = 0, totExp = 0, totProf = 0, nonZeroMonths = 0;
   for (var j = 0; j < rows.length; j++) {
+    var rExp = rows[j].estExp !== undefined ? rows[j].estExp : rows[j].exp;
+    var rProf = rows[j].income - rExp;
     totInc += rows[j].income;
-    totExp += rows[j].exp;
-    totProf += rows[j].profit;
-    if (rows[j].income > 0 || rows[j].exp > 0) nonZeroMonths++;
+    totExp += rExp;
+    totProf += rProf;
+    if (rows[j].income > 0 || rExp > 0) nonZeroMonths++;
   }
   var margin = totInc > 0 ? ((totProf / totInc) * 100).toFixed(1) : "0.0";
   var avgProf = nonZeroMonths > 0 ? Math.round(totProf / nonZeroMonths) : 0;
 
   kpiEl.innerHTML =
     "<div class='kpi-card'><div class='kpi-label'>Total Income</div><div class='kpi-val'>" + formatINR(totInc) + "</div></div>" +
-    "<div class='kpi-card'><div class='kpi-label'>Total Expenses</div><div class='kpi-val exp'>" + formatINR(totExp) + "</div></div>" +
-    "<div class='kpi-card'><div class='kpi-label'>Net Profit</div><div class='kpi-val profit'>" + formatINR(totProf) + "</div></div>" +
+    "<div class='kpi-card'><div class='kpi-label'>Operating Expenses</div><div class='kpi-val exp'>" + formatINR(totExp) + "</div></div>" +
+    "<div class='kpi-card'><div class='kpi-label'>Operating Profit</div><div class='kpi-val profit'>" + formatINR(totProf) + "</div></div>" +
     "<div class='kpi-card'><div class='kpi-label'>Margin / Avg Profit</div><div class='kpi-val'>" + margin + "% <span style='font-size:11px;color:#64748b;font-weight:600;'>(" + formatINR(avgProf) + "/mo)</span></div></div>";
 
+  // CapEx Recovery Tracker (₹5L Solar + ₹10L Construction = ₹15L)
+  if (capexEl) {
+    var CAPEX_TOTAL = 1500000;
+    var recPct = Math.min(100, Math.max(0, Math.round((totProf / CAPEX_TOTAL) * 100)));
+    var netAfterCapex = totProf - CAPEX_TOTAL;
+    capexEl.innerHTML =
+      "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;'>" +
+        "<div style='font-size:13px;font-weight:700;color:#0f172a;'>CapEx Recovery Tracker (₹5L Solar + ₹10L Construction = ₹15,00,000)</div>" +
+        "<span class='badge badge-cap'>" + recPct + "% Covered</span>" +
+      "</div>" +
+      "<div class='an-bar-track' style='height:12px;margin-bottom:6px;'><div class='an-bar-fill profit' style='width:" + recPct + "%;'></div></div>" +
+      "<div style='font-size:12px;color:#475569;'>Cumulative Operating Profit: <strong>" + formatINR(totProf) + "</strong> &middot; " +
+      (netAfterCapex >= 0 ? "<span style='color:#16a34a;font-weight:700;'>Surplus after CapEx: " + formatINR(netAfterCapex) + "</span>" : "Remaining to recover: <strong>" + formatINR(Math.abs(netAfterCapex)) + "</strong>") + "</div>";
+  }
+
+  // Month-by-Month YoY Comparison (April -> March)
+  if (yoyEl) {
+    var pair = document.getElementById("yoyPairSelect") ? document.getElementById("yoyPairSelect").value : "25-24";
+    var curStart = pair === "25-24" ? 24 : 12; // index 24 = Apr 25, index 12 = Apr 24
+    var prevStart = pair === "25-24" ? 12 : 0; // index 12 = Apr 24, index 0 = Apr 23
+    var curLabel = pair === "25-24" ? "FY 25–26" : "FY 24–25";
+    var prevLabel = pair === "25-24" ? "FY 24–25" : "FY 23–24";
+
+    var yt = "<table class='an-table'><thead><tr>" +
+      "<th>Month</th><th>" + prevLabel + " Rev</th><th>" + curLabel + " Rev</th><th>Rev Δ</th>" +
+      "<th>" + prevLabel + " Profit</th><th>" + curLabel + " Profit</th><th>Profit Δ</th>" +
+      "</tr></thead><tbody>";
+    for (var mIdx = 0; mIdx < 12; mIdx++) {
+      var pr = rows[prevStart + mIdx];
+      var cr = rows[curStart + mIdx];
+      if (!pr || !cr) continue;
+      var mName = (cr.month || pr.month).split(/[\s.]+/)[0];
+      var prProf = pr.income - (pr.estExp !== undefined ? pr.estExp : pr.exp);
+      var crProf = cr.income - (cr.estExp !== undefined ? cr.estExp : cr.exp);
+      var revDiff = cr.income - pr.income;
+      var profDiff = crProf - prProf;
+      var revColor = revDiff >= 0 ? "color:#16a34a;" : "color:#dc2626;";
+      var profColor = profDiff >= 0 ? "color:#16a34a;" : "color:#dc2626;";
+      yt += "<tr><td>" + mName + (cr.isEst ? "*" : "") + "</td>" +
+        "<td>" + formatINR(pr.income) + "</td><td style='font-weight:700;'>" + formatINR(cr.income) + "</td>" +
+        "<td style='font-weight:700;" + revColor + "'>" + (revDiff >= 0 ? "+" : "") + formatINR(revDiff) + "</td>" +
+        "<td>" + formatINR(prProf) + "</td><td style='font-weight:700;'>" + formatINR(crProf) + "</td>" +
+        "<td style='font-weight:700;" + profColor + "'>" + (profDiff >= 0 ? "+" : "") + formatINR(profDiff) + "</td></tr>";
+    }
+    yt += "</tbody></table><div style='font-size:10.5px;color:#64748b;padding:6px 8px;'>*Estimated ₹65,000/mo baseline (4 staff × ₹15k + ₹5k electricity) applied where sheet expenses are ₹0.</div>";
+    yoyEl.innerHTML = yt;
+  }
+
   // Bar chart for last 12 active months
-  var activeRows = rows.filter(function(r) { return r.income > 0 || r.exp > 0; }).slice(-12);
+  var activeRows = rows.filter(function(r) { return r.income > 0 || (r.estExp || r.exp) > 0; }).slice(-12);
   var maxInc = 1;
   for (var m = 0; m < activeRows.length; m++) {
     if (activeRows[m].income > maxInc) maxInc = activeRows[m].income;
   }
-  var chartHtml = "<div style='font-size:12px;font-weight:700;color:#0f172a;margin-bottom:8px;'>Last 12 Active Months (Income Bar)</div>";
+  var chartHtml = "<div style='font-size:12px;font-weight:700;color:#0f172a;margin-bottom:8px;'>Last 12 Active Months (Revenue Bar)</div>";
   for (var c = 0; c < activeRows.length; c++) {
     var rr = activeRows[c];
     var pct = Math.max(2, Math.round((rr.income / maxInc) * 100));
@@ -1494,11 +1552,13 @@ function renderAnalytics() {
     "</tr></thead><tbody>";
   for (var t = rows.length - 1; t >= 0; t--) {
     var x = rows[t];
-    if (x.income === 0 && x.exp === 0) continue;
-    var profColor = x.profit < 0 ? "color:#dc2626;" : "color:#16a34a;";
-    tbl += "<tr><td>" + x.month + "</td><td>" + formatINR(x.direct) + "</td><td>" + formatINR(x.online) + "</td>" +
+    var xExp = x.estExp !== undefined ? x.estExp : x.exp;
+    var xProf = x.income - xExp;
+    if (x.income === 0 && xExp === 0) continue;
+    var pColor = xProf < 0 ? "color:#dc2626;" : "color:#16a34a;";
+    tbl += "<tr><td>" + x.month + (x.isEst ? "*" : "") + "</td><td>" + formatINR(x.direct) + "</td><td>" + formatINR(x.online) + "</td>" +
       "<td>" + formatINR(x.rent) + "</td><td style='font-weight:700;'>" + formatINR(x.income) + "</td>" +
-      "<td>" + formatINR(x.exp) + "</td><td style='font-weight:700;" + profColor + "'>" + formatINR(x.profit) + "</td></tr>";
+      "<td>" + formatINR(xExp) + "</td><td style='font-weight:700;" + pColor + "'>" + formatINR(xProf) + "</td></tr>";
   }
   tbl += "</tbody></table>";
   tableEl.innerHTML = tbl;
