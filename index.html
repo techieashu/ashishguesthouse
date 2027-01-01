@@ -180,6 +180,17 @@
           <button class="tab-btn" id="anUP" onclick="setAnalyticsProp('UP')">Udaipole</button>
         </div>
         <div id="analyticsKpis" class="analytics-kpi-grid"></div>
+        <div id="capexTrackerCard" class="analytics-chart-card" style="margin-bottom:10px;"></div>
+        <div class="analytics-chart-card" style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <div style="font-size:13px;font-weight:700;color:#0f172a;">Month-by-Month YoY Comparison (Revenue &amp; Profit)</div>
+            <select id="yoyPairSelect" onchange="renderAnalytics()" style="padding:6px 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;">
+              <option value="25-24">FY 2025–26 vs FY 2024–25</option>
+              <option value="24-23">FY 2024–25 vs FY 2023–24</option>
+            </select>
+          </div>
+          <div id="yoyTableWrap" class="booking-form-sheet"></div>
+        </div>
         <div id="analyticsChart" class="analytics-chart-card"></div>
         <div id="analyticsTableWrap" class="booking-form-sheet" style="margin-top:10px;border-radius:12px;box-shadow:0 2px 6px rgba(15,23,42,0.05);"></div>
       </section>
