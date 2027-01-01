@@ -1183,3 +1183,65 @@ select:focus-visible, textarea:focus-visible {
   padding: 6px 8px;
   font-size: 11px;
 }
+
+/* QUICK DATE PILLS & STEPPER CONTROLS (ADMIN AVAILABILITY UX) */
+.quick-date-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+.quick-pill {
+  border: 1px solid var(--agh-line);
+  background: #f5f4ee;
+  color: var(--agh-ink);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all .15s ease;
+}
+.quick-pill:hover, .quick-pill:active {
+  background: var(--agh-green);
+  color: #fff;
+  border-color: var(--agh-green);
+}
+.stepper {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid #deded5;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+.stepper input {
+  border: none !important;
+  border-radius: 0 !important;
+  text-align: center;
+  min-height: 41px !important;
+  padding: 6px 2px !important;
+  font-weight: 700;
+  -moz-appearance: textfield;
+}
+.stepper input::-webkit-outer-spin-button,
+.stepper input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.step-btn {
+  width: 34px;
+  border: none;
+  background: #f5f4ee;
+  color: var(--agh-ink);
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.step-btn:hover {
+  background: var(--agh-green-soft);
+  color: var(--agh-green);
+}
