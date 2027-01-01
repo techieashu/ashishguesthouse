@@ -200,8 +200,6 @@ function renderTodayCheckins() {
   listEl.innerHTML = html;
 }
 
-function renderAll() {
-  var todayCheckinsSec = document.getElementById("todayCheckinsSection");
 
 /* ADMIN REPORTING MODULE (GROUPED & SEARCHABLE) */
 function loadReport(period) {

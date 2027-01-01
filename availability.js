@@ -75,6 +75,8 @@ function updateMultiSelectBar() {
 }
 
 
+function renderAll() {
+  var todayCheckinsSec = document.getElementById("todayCheckinsSection");
   var searchCard = document.getElementById("availabilitySearchCard");
   if (currentRole === "staff") {
     if (todayCheckinsSec) todayCheckinsSec.classList.remove("hidden");
