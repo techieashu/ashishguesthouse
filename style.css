@@ -1245,3 +1245,99 @@ select:focus-visible, textarea:focus-visible {
   background: var(--agh-green-soft);
   color: var(--agh-green);
 }
+
+/* TWO-ROW STICKY BOTTOM NAVIGATION (NO HORIZONTAL SCROLL) */
+body {
+  padding-bottom: 108px;
+}
+.tabs {
+  flex-wrap: wrap !important;
+  overflow-x: visible !important;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 8px calc(7px + env(safe-area-inset-bottom, 0px));
+}
+.tabs .tab-btn {
+  flex: 1 1 22%;
+  min-width: 0;
+  padding: 7px 4px;
+  font-size: 10.5px;
+  line-height: 1.2;
+}
+@media (min-width: 900px) {
+  .tabs .tab-btn {
+    flex: 0 1 130px;
+    font-size: 11.5px;
+    padding: 8px 10px;
+  }
+}
+
+/* PEN & PAPER INVENTORY VIEW */
+.inv-prop-card {
+  background: var(--agh-surface);
+  border: 1px solid var(--agh-line);
+  border-radius: var(--agh-radius);
+  padding: 12px;
+  margin-bottom: 14px;
+  box-shadow: var(--agh-shadow);
+}
+.inv-prop-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--agh-green-deep);
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.inv-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #d7d5c9;
+  border-radius: 10px;
+}
+.inv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.5px;
+  background: #fff;
+}
+.inv-table th, .inv-table td {
+  border: 1px solid #dedcd1;
+  padding: 5px 6px;
+  text-align: center;
+  white-space: nowrap;
+}
+.inv-table th {
+  background: var(--agh-green);
+  color: #fff;
+  font-weight: 700;
+  position: sticky;
+  top: 0;
+}
+.inv-table td.inv-date-col {
+  background: #f5f4ee;
+  font-weight: 800;
+  color: var(--agh-ink);
+  text-align: left;
+  position: sticky;
+  left: 0;
+  z-index: 2;
+}
+.inv-table tr.inv-today td.inv-date-col {
+  background: var(--agh-gold-soft);
+  color: #6e542b;
+}
+.inv-cell-free {
+  background: #f4faf6;
+  color: #28734f;
+  font-weight: 700;
+}
+.inv-cell-booked {
+  background: #fbeeed;
+  color: #8d3f38;
+  font-weight: 700;
+  max-width: 90px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
