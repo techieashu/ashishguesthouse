@@ -107,6 +107,7 @@ function renderAll() {
     : (showAllCap ? "Showing all capacities" : "Matching: " + requiredBeds + "-Person Rooms");
 
   var roomsContainer = document.getElementById("roomsContainer");
+  var inventoryContainer = document.getElementById("inventoryContainer");
   var enquiriesContainer = document.getElementById("enquiriesContainer");
   var rentalsContainer = document.getElementById("rentalsContainer");
   var reportsContainer = document.getElementById("reportsContainer");
@@ -114,12 +115,14 @@ function renderAll() {
   var statsBar = document.getElementById("statsBar");
 
   roomsContainer.classList.add("hidden");
+  if (inventoryContainer) inventoryContainer.classList.add("hidden");
   if (enquiriesContainer) enquiriesContainer.classList.add("hidden");
   rentalsContainer.classList.add("hidden");
   reportsContainer.classList.add("hidden");
   if (analyticsContainer) analyticsContainer.classList.add("hidden");
   statsBar.classList.add("hidden");
 
+  if (currentTab === "INVENTORY" && currentRole === "admin") { if (inventoryContainer) inventoryContainer.classList.remove("hidden"); renderInventoryGrid(); return; }
   if (currentTab === "CHECKINS" && currentRole === "admin") { if (todayCheckinsSec) todayCheckinsSec.classList.remove("hidden"); renderTodayCheckins(); return; }
   if (currentTab === "ENQUIRIES" && currentRole === "admin") { if (enquiriesContainer) enquiriesContainer.classList.remove("hidden"); renderPendingEnquiries(); return; }
   if (currentTab === "RENTALS" && currentRole === "admin") { rentalsContainer.classList.remove("hidden"); renderRentalsCalendar(); return; }
@@ -561,3 +564,51 @@ function deleteEnquiry(enqId) {
 }
 
 
+
+
+/* PEN & PAPER INVENTORY TABLE (LAST 3 DAYS + TODAY + NEXT 7 DAYS) */
+function renderInventoryGrid() {
+  var el = document.getElementById("inventoryContainer");
+  if (!el) return;
+  var todayStr = formatDateISO(new Date());
+  var dates = [];
+  for (var d = -3; d <= 7; d++) {
+    dates.push(addDays(todayStr, d));
+  }
+  var blocks = loadBookings();
+
+  function buildTable(propCode, propTitle) {
+    var propRooms = ROOMS.filter(function(r) { return r.prop === propCode; });
+    var h = "<div class='inv-prop-card'>" +
+      "<div class='inv-prop-title'><span>" + propTitle + "</span><span class='badge badge-cap'>" + propRooms.length + " Rooms</span></div>" +
+      "<div class='inv-table-wrap'><table class='inv-table'><thead><tr><th>Date</th>";
+    for (var i = 0; i < propRooms.length; i++) {
+      h += "<th>" + propRooms[i].id.replace(propCode + "-", "") + "</th>";
+    }
+    h += "</tr></thead><tbody>";
+
+    for (var rIdx = 0; rIdx < dates.length; rIdx++) {
+      var dt = dates[rIdx];
+      var isToday = dt === todayStr;
+      var shortDt = dt.slice(5); // MM-DD
+      h += "<tr class='" + (isToday ? "inv-today" : "") + "'><td class='inv-date-col'>" + shortDt + (isToday ? " ★" : "") + "</td>";
+      for (var c = 0; c < propRooms.length; c++) {
+        var rid = propRooms[c].id;
+        var note = (blocks[dt] && blocks[dt][rid]) || (SEED_BOOKINGS[dt] && SEED_BOOKINGS[dt][rid]) || "";
+        if (note) {
+          var parsed = parseBookingNote(note);
+          var shortName = (parsed.name || "Booked").split(" ")[0].slice(0, 8);
+          h += "<td class='inv-cell-booked' title='" + note.replace(/'/g, "") + "'>" + shortName + "</td>";
+        } else {
+          h += "<td class='inv-cell-free'>✓</td>";
+        }
+      }
+      h += "</tr>";
+    }
+    h += "</tbody></table></div></div>";
+    return h;
+  }
+
+  // Udaipole comes FIRST, then Goverdhan Vilas
+  el.innerHTML = buildTable("UP", "Udaipole (UP)") + buildTable("GV", "Goverdhan Vilas (GV)");
+}
