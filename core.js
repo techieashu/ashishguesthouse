@@ -182,6 +182,7 @@ function openApp() {
     document.getElementById("appShell").classList.add("admin-mode");
     badge.textContent = "Admin Mode (Live Sync)";
     if (document.getElementById("checkinNoticeBar")) document.getElementById("checkinNoticeBar").classList.add("hidden");
+    if (document.getElementById("tabInventory")) document.getElementById("tabInventory").classList.remove("hidden");
     if (document.getElementById("tabCheckins")) document.getElementById("tabCheckins").classList.remove("hidden");
     if (enquiriesTab) enquiriesTab.classList.remove("hidden");
     rentalsTab.classList.remove("hidden");
@@ -194,6 +195,7 @@ function openApp() {
   } else if (currentRole === "staff") {
     document.getElementById("appShell").classList.remove("admin-mode");
     if (document.getElementById("checkinNoticeBar")) document.getElementById("checkinNoticeBar").classList.remove("hidden");
+    if (document.getElementById("tabInventory")) document.getElementById("tabInventory").classList.add("hidden");
     if (document.getElementById("tabCheckins")) document.getElementById("tabCheckins").classList.add("hidden");
     badge.textContent = "Staff View (Yesterday / Today / Tomorrow)";
     if (enquiriesTab) enquiriesTab.classList.add("hidden");
@@ -207,6 +209,7 @@ function openApp() {
   } else {
     document.getElementById("appShell").classList.remove("admin-mode");
     if (document.getElementById("checkinNoticeBar")) document.getElementById("checkinNoticeBar").classList.remove("hidden");
+    if (document.getElementById("tabInventory")) document.getElementById("tabInventory").classList.add("hidden");
     if (document.getElementById("tabCheckins")) document.getElementById("tabCheckins").classList.add("hidden");
     badge.textContent = "Customer View";
     if (enquiriesTab) enquiriesTab.classList.add("hidden");
@@ -271,12 +274,13 @@ function submitSearch() { syncCheckOutMin(); renderAll(); }
 
 function setTab(tab) {
   currentTab = tab;
-  var ids = ["tabAll", "tabCheckins", "tabEnquiries", "tabRentals", "tabReports", "tabAnalytics"];
+  var ids = ["tabAll", "tabInventory", "tabCheckins", "tabEnquiries", "tabRentals", "tabReports", "tabAnalytics"];
   for (var i = 0; i < ids.length; i++) {
     var el = document.getElementById(ids[i]);
     if (el) el.classList.remove("active");
   }
   if (tab === "ALL" && document.getElementById("tabAll")) document.getElementById("tabAll").classList.add("active");
+  if (tab === "INVENTORY" && document.getElementById("tabInventory")) document.getElementById("tabInventory").classList.add("active");
   if (tab === "CHECKINS" && document.getElementById("tabCheckins")) document.getElementById("tabCheckins").classList.add("active");
   if (tab === "ENQUIRIES" && document.getElementById("tabEnquiries")) document.getElementById("tabEnquiries").classList.add("active");
   if (tab === "RENTALS" && document.getElementById("tabRentals")) document.getElementById("tabRentals").classList.add("active");
