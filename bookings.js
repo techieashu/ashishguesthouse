@@ -193,6 +193,7 @@ function renderTodayCheckins() {
       "<div class='checkin-row-actions'>" +
         "<button class='btn-secondary' onclick=\"openFormByIndex('checkin'," + i + ")\">Form</button>" +
         (currentRole === "admin" ? "<button class='btn-secondary' onclick=\"openEditByIndex('checkin'," + i + ")\">Edit</button>" : "") +
+        (currentRole === "admin" ? "<button class='btn-primary' style='min-height:30px;padding:5px 7px;font-size:11px;margin-top:0;' onclick=\"openUpgradeByIndex('checkin'," + i + ")\">Upgrade</button>" : "") +
         (currentRole === "admin" ? "<button class='btn-danger' onclick=\"openCancelByIndex('checkin'," + i + ")\">Cancel</button>" : "") +
       "</div>" +
     "</div>";
@@ -441,7 +442,8 @@ function sendBookingFormWhatsApp(target) {
       "• *Check-In:* " + f.checkIn + " (12:00 PM)\n" +
       "• *Check-Out:* " + f.checkOut + " (11:00 AM)\n" +
       advText + (photoLines ? "• *Photo(s):*\n" + photoLines + "\n" : "") + "\n" +
-      policyNote;
+      policyNote + "\n\n" +
+      "*Important Policy:* This booking is *non-refundable with no cancellation*. *No drinking (alcohol) and no smoking* allowed inside the guest house premises.";
   } else {
     targetPhone = ENQUIRY_WHATSAPP;
     msg = "*NEW CONFIRMED ENTRY — Ashish Guest House*\n\n" +
@@ -602,3 +604,98 @@ function saveEditedBooking() {
   if (currentTab === "REPORTS") loadReport("nextWeek");
 }
 
+
+
+/* ROOM UPGRADE AT CHECK-IN (BLOCKS NEW ROOM, UNBLOCKS OLD ROOM) */
+var activeUpgradeTarget = null;
+
+function openUpgradeByIndex(source, idx) {
+  var g = source === "checkin" ? lastCheckinGroups[idx] : lastReportGroups[idx];
+  if (!g) return;
+  activeUpgradeTarget = g;
+  document.getElementById("upgradeOldSummary").innerHTML =
+    "<strong>Guest:</strong> " + g.name + "<br>" +
+    "<strong>Current Room:</strong> " + g.roomLabels + " (" + g.checkIn + " → " + g.checkOut + ")";
+
+  var sel = document.getElementById("upgradeNewRoom");
+  sel.innerHTML = "";
+  var dates = g.dates || getDatesInRange(g.checkIn, g.checkOut);
+  var freeRooms = ROOMS.filter(function(rm) {
+    return g.roomIds.indexOf(rm.id) === -1 && !getBookingNoteForRoom(rm.id, dates);
+  });
+  // Prioritise Udaipole first
+  freeRooms.sort(function(a, b) {
+    if (a.prop === b.prop) return a.id.localeCompare(b.id);
+    return a.prop === "UP" ? -1 : 1;
+  });
+  if (freeRooms.length === 0) {
+    var opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "No available rooms for these dates";
+    sel.appendChild(opt);
+  } else {
+    freeRooms.forEach(function(rm) {
+      var opt = document.createElement("option");
+      opt.value = rm.id;
+      opt.textContent = rm.label + " (" + rm.propName + " - Max " + rm.capacity + ", " + rm.ac + ")";
+      sel.appendChild(opt);
+    });
+  }
+  document.getElementById("upgradeCostType").value = "free";
+  document.getElementById("upgradeExtraAmt").value = "";
+  toggleUpgradeCostInput();
+  document.getElementById("upgradeRoomModal").classList.remove("hidden");
+}
+
+function toggleUpgradeCostInput() {
+  var type = document.getElementById("upgradeCostType").value;
+  var wrap = document.getElementById("upgradeExtraAmtWrap");
+  if (type === "paid") wrap.classList.remove("hidden");
+  else wrap.classList.add("hidden");
+}
+
+function closeUpgradeModal() {
+  document.getElementById("upgradeRoomModal").classList.add("hidden");
+  activeUpgradeTarget = null;
+}
+
+function executeRoomUpgrade() {
+  if (!activeUpgradeTarget) return;
+  var newRoomId = document.getElementById("upgradeNewRoom").value;
+  if (!newRoomId) { alert("Please select an available room to upgrade to."); return; }
+  var costType = document.getElementById("upgradeCostType").value;
+  var extraAmt = costType === "paid" ? (parseFloat(document.getElementById("upgradeExtraAmt").value) || 0) : 0;
+
+  var g = activeUpgradeTarget;
+  var dates = g.dates || getDatesInRange(g.checkIn, g.checkOut);
+  var newTotal = (parseFloat(g.maxTotal) || 0) + extraAmt;
+  var upgradeTag = extraAmt > 0
+    ? " [Upgraded from " + g.roomLabels + " +₹" + extraAmt + "]"
+    : " [Free upgrade from " + g.roomLabels + "]";
+
+  var note = g.name + upgradeTag;
+  if (newTotal > 0) note += " (₹" + newTotal + " - Adv ₹" + (g.maxPaid || 0) + " paid)";
+  if (g.phone) note += " | Ph: " + g.phone;
+
+  var updates = {};
+  for (var i = 0; i < dates.length; i++) {
+    var d = dates[i];
+    // Unblock old room(s)
+    for (var r = 0; r < g.roomIds.length; r++) {
+      var oldId = g.roomIds[r];
+      updates[d + "/" + oldId] = null;
+      if (cloudBlocks[d] && cloudBlocks[d][oldId]) delete cloudBlocks[d][oldId];
+      if (SEED_BOOKINGS[d] && SEED_BOOKINGS[d][oldId]) delete SEED_BOOKINGS[d][oldId];
+    }
+    // Block new upgraded room
+    if (!cloudBlocks[d]) cloudBlocks[d] = {};
+    updates[d + "/" + newRoomId] = note;
+    cloudBlocks[d][newRoomId] = note;
+  }
+
+  saveLocalCache(cloudBlocks);
+  dbRef.update(updates);
+  closeUpgradeModal();
+  renderAll();
+  if (currentTab === "CHECKINS") renderTodayCheckins();
+}
