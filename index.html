@@ -130,6 +130,7 @@
       <!-- STICKY BOTTOM NAVIGATION -->
       <nav class="tabs">
         <button class="tab-btn active" id="tabAll" onclick="setTab('ALL')">Availability</button>
+        <button class="tab-btn hidden" id="tabInventory" onclick="setTab('INVENTORY')">Inventory</button>
         <button class="tab-btn hidden" id="tabCheckins" onclick="setTab('CHECKINS')">Check-ins</button>
         <button class="tab-btn hidden" id="tabEnquiries" onclick="setTab('ENQUIRIES')">Enquiries</button>
         <button class="tab-btn hidden" id="tabRentals" onclick="setTab('RENTALS')">Rentals</button>
@@ -151,6 +152,9 @@
 
       <!-- ROOMS GRID -->
       <section id="roomsContainer" class="rooms-grid"></section>
+
+      <!-- ADMIN PEN & PAPER INVENTORY VIEW (UDAIPOLE FIRST, THEN GOVERDHAN VILAS) -->
+      <section id="inventoryContainer" class="hidden"></section>
 
       <!-- ADMIN PENDING ENQUIRIES (2-STEP WORKFLOW) -->
       <section id="enquiriesContainer" class="hidden">
@@ -438,6 +442,42 @@
     </div>
   </div>
 
+
+
+  <!-- 7. ADMIN ROOM UPGRADE MODAL -->
+  <div id="upgradeRoomModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Upgrade Room</h3>
+        <button class="close-btn" onclick="closeUpgradeModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="prefill-box" id="upgradeOldSummary"></div>
+        <div class="field">
+          <label for="upgradeNewRoom">Select New Room (Available) *</label>
+          <select id="upgradeNewRoom"></select>
+        </div>
+        <div class="field">
+          <label for="upgradeCostType">Upgrade Cost</label>
+          <select id="upgradeCostType" onchange="toggleUpgradeCostInput()">
+            <option value="free">Free Upgrade (No Extra Charge)</option>
+            <option value="paid">Additional Charge</option>
+          </select>
+        </div>
+        <div class="field hidden" id="upgradeExtraAmtWrap">
+          <label for="upgradeExtraAmt">Additional Amount (&#8377;)</label>
+          <input type="number" id="upgradeExtraAmt" min="0" placeholder="e.g. 500">
+        </div>
+        <div style="font-size:11.5px;color:#435047;background:#f5efdf;border:1px solid #e5d8b9;border-radius:9px;padding:8px 10px;margin-bottom:12px;">
+          The <strong>new room will be blocked</strong> and the <strong>old room will be unblocked</strong> across the guest's dates. An <strong>[Upgraded from ...]</strong> note is added so all admins &amp; staff can see it clearly.
+        </div>
+        <div class="modal-actions">
+          <button class="btn-secondary" onclick="closeUpgradeModal()">Cancel</button>
+          <button class="btn-primary" onclick="executeRoomUpgrade()">Confirm Upgrade</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
